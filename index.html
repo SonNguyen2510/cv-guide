@@ -5098,7 +5098,9 @@ $('newq').onclick=()=>{discardPending();current=null;newNote('ch',currentChapter
 const MAX_TOKENS=8000,MAX_CONT=3;
 async function oneCall(key,model,messages,onDelta){
  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:MAX_TOKENS,system:SYS,messages,stream:true})});
- if(!res.ok){let m='HTTP '+res.status;try{const d=await res.json();m=(d.error&&d.error.message)||m}catch(e){}throw new Error(m)}
+ if(!res.ok){let m='HTTP '+res.status;try{const d=await res.json();m=(d.error&&d.error.message)||m}catch(e){}
+  if(res.status===401)m+=' — the Claude API key being used is '+maskKey(key)+'. '+(keyProblem(key)||'It is wrong, revoked, or from another account: create a new key at console.anthropic.com → API Keys, then paste it in Settings (it will re-sync to your other devices).');
+  throw new Error(m)}
  if(!(res.body&&res.body.getReader)){const d=await res.json();const t=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');onDelta(t);return{text:t,stop:d.stop_reason}}
  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop=null;
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
@@ -5176,14 +5178,16 @@ window.addEventListener('beforeunload',e=>{if(dirty||writing){e.preventDefault()
   document.addEventListener('pointerdown',resume,true)}})();
 
 // ---- API key + model remembered in this browser (localStorage), never written into the HTML file ----
-const LS_K='cvg_api_key',LS_M='cvg_model';
+const LS_K='cvg_api_key',LS_M='cvg_model',LS_KT='cvg_api_key_t';
+function maskKey(v){return v.length>16?v.slice(0,13)+'…'+v.slice(-4):'(short)'}
+function keyProblem(v){if(!v)return '';if(/^(ghp_|github_pat_|gho_)/.test(v))return 'This is a GitHub token, not a Claude API key. Paste it in the GitHub box below; here use the key from console.anthropic.com (starts with sk-ant-api…)';if(/^sk-ant-oat/.test(v))return 'This is a Claude Code/subscription login token; the API needs a key from console.anthropic.com (sk-ant-api…)';if(!/^sk-ant-/.test(v))return 'Claude API keys start with sk-ant-api… — check you copied the whole key';if(/\s/.test(v))return 'The key contains spaces — re-copy it';return ''}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);return true}catch(e){return false}}
 (function(){const k=lsGet(LS_K),m=lsGet(LS_M);if(k)$('k').value=k;if(m&&[...$('m').options].some(o=>o.value===m))$('m').value=m;
- const ks=$('k-st');const show=()=>{ks.textContent=$('k').value.trim()?'✓ Key remembered in this browser':'No key saved';ks.className='kst '+($('k').value.trim()?'ok':'')};
- $('k').addEventListener('cvg-key',()=>show());$('k').addEventListener('input',()=>{const ok=lsSet(LS_K,$('k').value.trim());show();if(typeof schedulePush==='function')schedulePush();if(!ok)ks.textContent='Browser blocked storage — key kept for this tab only'});
+ const ks=$('k-st');const show=()=>{const v=$('k').value.trim();const p=keyProblem(v);ks.textContent=!v?'No key saved':(p?'⚠ '+p:'✓ Key saved: '+maskKey(v));ks.className='kst '+(v&&!p?'ok':'')};
+ $('k').addEventListener('cvg-key',()=>show());$('k').addEventListener('input',()=>{const ok=lsSet(LS_K,$('k').value.trim());lsSet(LS_KT,String(Date.now()));show();if(typeof schedulePush==='function')schedulePush();if(!ok)ks.textContent='Browser blocked storage — key kept for this tab only'});
  $('m').addEventListener('change',()=>lsSet(LS_M,$('m').value));
- $('k-forget').onclick=()=>{$('k').value='';lsSet(LS_K,'');show()};show();
+ $('k-forget').onclick=()=>{$('k').value='';lsSet(LS_K,'');lsSet(LS_KT,String(Date.now()));show()};show();
  if(!$('k').value.trim()&&!(window.cowork&&window.cowork.askClaude))$('ask').querySelector('details.set').open=true})();
 
 window.addEventListener('error',e=>{try{status('Script error: '+esc(e.message||'')+' — please tell Claude this message',false)}catch(_){}});
@@ -5202,7 +5206,7 @@ const syncKeyOn=()=>{try{return localStorage.getItem('cvg_sync_key')!=='0'}catch
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function aesKey(){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ghTok()+':cvg-api-key-v1'));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
 async function encApiKey(){const k=$('k').value.trim();if(!k||!syncKeyOn()||!(window.crypto&&crypto.subtle))return null;const iv=crypto.getRandomValues(new Uint8Array(12));
- const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(),new TextEncoder().encode(k));return {iv:b64(iv),ct:b64(ct)}}
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(),new TextEncoder().encode(k));return {iv:b64(iv),ct:b64(ct),t:+(lsGet(LS_KT)||0)}}
 async function decApiKey(o){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await aesKey(),unb64(o.ct));return new TextDecoder().decode(pt)}catch(e){return null}}
 async function payload(){const o={t:NOTES_T,notes:clean(),deleted:DELETED};const k=await encApiKey();if(k)o.key=k;return JSON.stringify(o)}
 async function findGist(){let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}
@@ -5221,8 +5225,8 @@ function applyNotes(arr){const before=new Map(NOTES.map(n=>[n.id,n]));const ids=
  badges();renderList();renderCards();if(panel.classList.contains('open'))renderThread()}
 async function pull(){if(!ghTok()||pulling)return;pulling=true;cloud('☁ Syncing…');
  try{const g=await findGist();const r=await readGist(g);
-  if(r.key&&!$('k').value.trim()&&syncKeyOn()){const k=await decApiKey(r.key);if(k){$('k').value=k;lsSet(LS_K,k);$('k').dispatchEvent(new Event('cvg-key'))}}
-  const keyMissing=syncKeyOn()&&$('k').value.trim()&&!r.key;DELETED=Object.assign({},r.deleted||{},DELETED);Object.keys(r.deleted||{}).forEach(k=>{if(r.deleted[k]>(DELETED[k]||0))DELETED[k]=r.deleted[k]});
+  if(r.key&&syncKeyOn()&&(!$('k').value.trim()||(r.key.t||0)>+(lsGet(LS_KT)||0))){const k=await decApiKey(r.key);if(k){$('k').value=k;lsSet(LS_K,k);lsSet(LS_KT,String(r.key.t||0));$('k').dispatchEvent(new Event('cvg-key'))}}
+  const keyMissing=syncKeyOn()&&$('k').value.trim()&&(!r.key||(r.key.t||0)<+(lsGet(LS_KT)||0));DELETED=Object.assign({},r.deleted||{},DELETED);Object.keys(r.deleted||{}).forEach(k=>{if(r.deleted[k]>(DELETED[k]||0))DELETED[k]=r.deleted[k]});
   const merged=mergeNotes(NOTES,r.notes||[],DELETED);const localSig=JSON.stringify(clean()),remoteSig=JSON.stringify(r.notes||[]);
   applyNotes(merged);NOTES_T=Math.max(NOTES_T,r.t||0);saveLocal();
   if(JSON.stringify(clean())!==remoteSig||keyMissing)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
