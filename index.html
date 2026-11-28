@@ -4844,6 +4844,7 @@ loss = (F.cross_entropy(logits, labels) +&emsp;&emsp;# image → text (rows)
   <div class="note"><b>Auto-save:</b> every Q&amp;A is saved instantly in this browser — nothing to click. To also store notes <i>inside this HTML file</i> (to keep a backup or open on another computer), click <b>Link file</b> once and pick this same file. After that every change is written into the file automatically (Chrome/Edge). If Chrome asks, choose <b>"Allow on every visit"</b> so it never asks again.</div>
   <div class="note" style="margin-top:8px"><b>Sync notes across devices (optional):</b> create a GitHub token with only the <b>gist</b> permission (<a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=CV%20guide%20notes" target="_blank" rel="noopener">create token</a>), paste it here on each device. Notes go to one private (secret) gist in your account.</div>
   <input id="gh" type="password" placeholder="GitHub token (ghp_… / github_pat_…)" autocomplete="off">
+  <label class="note" style="display:flex;gap:6px;align-items:center;margin:2px 0 4px"><input type="checkbox" id="gh-key" style="width:auto;margin:0"> Also sync my Claude API key (encrypted with this GitHub token), so other devices only need the GitHub token</label>
   <div class="krow"><span id="gh-st" class="kst"></span><span><button id="gh-save">Connect &amp; sync</button> <button id="gh-off">Disconnect</button></span></div>
   <div class="bk"><button id="exp">Export notes (JSON)</button><button id="imp-btn">Import notes</button></div>
  </details>
@@ -5180,7 +5181,7 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);return true}catch(e){return false}}
 (function(){const k=lsGet(LS_K),m=lsGet(LS_M);if(k)$('k').value=k;if(m&&[...$('m').options].some(o=>o.value===m))$('m').value=m;
  const ks=$('k-st');const show=()=>{ks.textContent=$('k').value.trim()?'✓ Key remembered in this browser':'No key saved';ks.className='kst '+($('k').value.trim()?'ok':'')};
- $('k').addEventListener('input',()=>{const ok=lsSet(LS_K,$('k').value.trim());show();if(!ok)ks.textContent='Browser blocked storage — key kept for this tab only'});
+ $('k').addEventListener('cvg-key',()=>show());$('k').addEventListener('input',()=>{const ok=lsSet(LS_K,$('k').value.trim());show();if(typeof schedulePush==='function')schedulePush();if(!ok)ks.textContent='Browser blocked storage — key kept for this tab only'});
  $('m').addEventListener('change',()=>lsSet(LS_M,$('m').value));
  $('k-forget').onclick=()=>{$('k').value='';lsSet(LS_K,'');show()};show();
  if(!$('k').value.trim()&&!(window.cowork&&window.cowork.askClaude))$('ask').querySelector('details.set').open=true})();
@@ -5195,11 +5196,19 @@ const ghTok=()=>{try{return localStorage.getItem(GH_T)||''}catch(e){return ''}};
 function cloud(msg,err){cloudMsg=msg;cloudErr=!!err;const g=$('gh-st');if(g){g.textContent=msg;g.className='kst '+(err?'':'ok')}if(HOSTED||err)showState()}
 async function gh(path,opt){opt=opt||{};const r=await fetch('https://api.github.com'+path,Object.assign({},opt,{headers:Object.assign({'Authorization':'Bearer '+ghTok(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opt.body?{'Content-Type':'application/json'}:{})}));
  if(!r.ok){let m='GitHub '+r.status;try{const d=await r.json();m+=': '+(d.message||'')}catch(e){}throw new Error(m)}return r.status===204?null:r.json()}
-function payload(){return JSON.stringify({t:NOTES_T,notes:clean(),deleted:DELETED})}
+// the Claude API key can travel with the notes, encrypted (AES-GCM) with a key derived from the GitHub token,
+// so the secret gist never holds it in readable form
+const syncKeyOn=()=>{try{return localStorage.getItem('cvg_sync_key')!=='0'}catch(e){return true}};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function aesKey(){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ghTok()+':cvg-api-key-v1'));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
+async function encApiKey(){const k=$('k').value.trim();if(!k||!syncKeyOn()||!(window.crypto&&crypto.subtle))return null;const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(),new TextEncoder().encode(k));return {iv:b64(iv),ct:b64(ct)}}
+async function decApiKey(o){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await aesKey(),unb64(o.ct));return new TextDecoder().decode(pt)}catch(e){return null}}
+async function payload(){const o={t:NOTES_T,notes:clean(),deleted:DELETED};const k=await encApiKey();if(k)o.key=k;return JSON.stringify(o)}
 async function findGist(){let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}
  if(id){try{return await gh('/gists/'+id)}catch(e){}}
  for(let page=1;page<=5;page++){const list=await gh('/gists?per_page=100&page='+page);const g=list.find(x=>x.description===GIST_DESC);if(g){try{localStorage.setItem(GH_G,g.id)}catch(e){}return gh('/gists/'+g.id)}if(list.length<100)break}
- const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GIST_DESC,public:false,files:{[GIST_FILE]:{content:payload()}}})});try{localStorage.setItem(GH_G,g.id)}catch(e){}return g}
+ const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GIST_DESC,public:false,files:{[GIST_FILE]:{content:await payload()}}})});try{localStorage.setItem(GH_G,g.id)}catch(e){}return g}
 async function readGist(g){const f=g.files&&g.files[GIST_FILE];if(!f)return {notes:[],deleted:{}};let txt=f.content;if(f.truncated&&f.raw_url)txt=await (await fetch(f.raw_url)).text();try{return JSON.parse(txt||'{}')}catch(e){return {notes:[],deleted:{}}}}
 function mergeNotes(a,b,del){const m={};const ts=n=>n.u||n.created||0;[...a,...b].forEach(n=>{if(!n||!n.id)return;const o=m[n.id];if(!o||ts(n)>ts(o)||(ts(n)===ts(o)&&n.msgs.length>o.msgs.length))m[n.id]=n});
  return Object.values(m).filter(n=>!(del[n.id]&&del[n.id]>=ts(n)))}
@@ -5211,16 +5220,20 @@ function applyNotes(arr){const before=new Map(NOTES.map(n=>[n.id,n]));const ids=
  if(curId){const c=NOTES.find(x=>x.id===curId);if(c)current=c;else{current=null;panel.classList.remove('open');document.body.appendChild(panel)}}
  badges();renderList();renderCards();if(panel.classList.contains('open'))renderThread()}
 async function pull(){if(!ghTok()||pulling)return;pulling=true;cloud('☁ Syncing…');
- try{const g=await findGist();const r=await readGist(g);DELETED=Object.assign({},r.deleted||{},DELETED);Object.keys(r.deleted||{}).forEach(k=>{if(r.deleted[k]>(DELETED[k]||0))DELETED[k]=r.deleted[k]});
+ try{const g=await findGist();const r=await readGist(g);
+  if(r.key&&!$('k').value.trim()&&syncKeyOn()){const k=await decApiKey(r.key);if(k){$('k').value=k;lsSet(LS_K,k);$('k').dispatchEvent(new Event('cvg-key'))}}
+  const keyMissing=syncKeyOn()&&$('k').value.trim()&&!r.key;DELETED=Object.assign({},r.deleted||{},DELETED);Object.keys(r.deleted||{}).forEach(k=>{if(r.deleted[k]>(DELETED[k]||0))DELETED[k]=r.deleted[k]});
   const merged=mergeNotes(NOTES,r.notes||[],DELETED);const localSig=JSON.stringify(clean()),remoteSig=JSON.stringify(r.notes||[]);
   applyNotes(merged);NOTES_T=Math.max(NOTES_T,r.t||0);saveLocal();
-  if(JSON.stringify(clean())!==remoteSig)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
+  if(JSON.stringify(clean())!==remoteSig||keyMissing)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
  catch(e){cloud('☁ Sync failed — '+e.message,true)}finally{pulling=false}}
 async function pushNow(){if(!ghTok())return;try{let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}if(!id){await findGist();id=localStorage.getItem(GH_G)}
-  await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:payload()}}})});cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
+  await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:await payload()}}})});cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
  catch(e){cloud('☁ Sync failed — '+e.message+' (notes are still saved in this browser)',true)}}
 function schedulePush(){if(!ghTok())return;clearTimeout(pushTimer);cloud('☁ Saving to GitHub…');pushTimer=setTimeout(pushNow,1200)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+setInterval(()=>{if(document.visibilityState==='visible'&&!send.disabled&&!(document.activeElement===ta&&ta.value))pull()},120000);
+(function(){const c=$('gh-key');if(!c)return;c.checked=syncKeyOn();c.onchange=()=>{try{localStorage.setItem('cvg_sync_key',c.checked?'1':'0')}catch(e){}schedulePush()}})();
 (function(){const inp=$('gh'),st=$('gh-st');if(!inp)return;inp.value=ghTok();
  if(ghTok())cloud('☁ Connected — syncing on open');else{st.textContent='Not connected'}
  $('gh-save').onclick=async()=>{const v=inp.value.trim();if(!v){cloud('Paste a token first',true);return}try{localStorage.setItem(GH_T,v);localStorage.removeItem(GH_G)}catch(e){cloud('This browser blocks storage',true);return}await pull()};
