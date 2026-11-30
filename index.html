@@ -217,6 +217,16 @@ html.side-hidden #side-show{display:block}
  .cvg-card .cv-body{padding:2px 10px 10px 14px}
  #ask textarea{font-size:16px}
 }
+/* markdown in answers */
+.mdt-wrap{overflow-x:auto;margin:8px 0}
+table.mdt{border-collapse:collapse;font-size:13.5px;line-height:1.45;min-width:60%}
+table.mdt th,table.mdt td{border:1px solid #d5dce2;padding:5px 8px;vertical-align:top;text-align:left}
+table.mdt th{background:#e9f0f6;color:#0b3d63;font-weight:700}
+table.mdt tr:nth-child(even) td{background:#f8fafb}
+.mdh{font-weight:700;color:#0b3d63;margin:10px 0 4px}.mdh1,.mdh2{font-size:1.08em}
+.mdl{margin:4px 0 6px;padding-left:22px}.mdl li{margin:2px 0}
+.mdq{border-left:3px solid #c9d3dc;margin:6px 0;padding:2px 10px;color:#444}
+.mdhr{border:none;border-top:1px solid #dde5ec;margin:10px 0}
 #ask .ctx .cbtn button{float:none;color:#333}
 @media (max-width:900px){#side{display:none}}
 @media print{#side,#ask,#ask-fab,#sel-ask,.lab,button.ask-ch{display:none!important}main{margin:0;padding:0}details.qa .a{display:block}}
@@ -5002,6 +5012,34 @@ let KATEX_READY=false;
  const sc=document.createElement('script');sc.src=base+'katex.min.js';sc.onload=()=>{KATEX_READY=!!window.katex;try{renderThread();renderCards()}catch(e){}};document.head.appendChild(sc)}catch(e){}})();
 function tex(src,display){if(KATEX_READY){try{return window.katex.renderToString(src,{displayMode:display,throwOnError:false,strict:'ignore',output:'html'})}catch(e){}}
  return display?'<pre class="texsrc">'+esc(src)+'</pre>':'<code class="texsrc">'+esc(src)+'</code>'}
+// block-level markdown: tables, lists (nested), headings, quotes, rules, paragraphs
+function mdBlocks(t,keep){const lines=t.split('\n'),out=[];let para=[];
+ const flush=()=>{if(para.length){out.push('<p>'+para.join('<br>')+'</p>');para=[]}};
+ const isSep=l=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l)&&l.includes('-');
+ const cells=l=>{let x=l.trim();if(x.startsWith('|'))x=x.slice(1);if(x.endsWith('|')&&!x.endsWith('\\|'))x=x.slice(0,-1);return x.split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|'))};
+ const LI=/^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+ for(let i=0;i<lines.length;i++){const l=lines[i],tr=l.trim();
+  if(!tr){flush();continue}
+  if(/^\u0000\d+\u0000$/.test(tr)&&/^<(pre|div)/.test(keep[+tr.slice(1,-1)])){flush();out.push(tr);continue}
+  if(l.includes('|')&&i+1<lines.length&&isSep(lines[i+1])){flush();
+   const al=cells(lines[i+1]).map(c=>c.startsWith(':')&&c.endsWith(':')?'center':(c.endsWith(':')?'right':''));const head=cells(l);const rows=[];i+=2;
+   while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(cells(lines[i]));i++}i--;
+   const td=(tag,c,k)=>'<'+tag+(al[k]?' style="text-align:'+al[k]+'"':'')+'>'+c+'</'+tag+'>';
+   out.push('<div class="mdt-wrap"><table class="mdt"><thead><tr>'+head.map((c,k)=>td('th',c,k)).join('')+'</tr></thead><tbody>'+rows.map(r=>{while(r.length<head.length)r.push('');return '<tr>'+r.slice(0,Math.max(head.length,r.length)).map((c,k)=>td('td',c,k)).join('')+'</tr>'}).join('')+'</tbody></table></div>');continue}
+  let h=tr.match(/^(#{1,6})\s+(.*)$/);if(h){flush();out.push('<div class="mdh mdh'+Math.min(h[1].length,4)+'">'+h[2].replace(/#+\s*$/,'')+'</div>');continue}
+  if(/^(-{3,}|\*{3,}|_{3,})$/.test(tr)){flush();out.push('<hr class="mdhr">');continue}
+  if(/^&gt;\s?/.test(tr)){flush();const q=[];while(i<lines.length&&/^\s*&gt;\s?/.test(lines[i])){q.push(lines[i].replace(/^\s*&gt;\s?/,''));i++}i--;out.push('<blockquote class="mdq">'+q.join('<br>')+'</blockquote>');continue}
+  if(LI.test(l)){flush();const items=[];
+   while(i<lines.length){const m=lines[i].match(LI);if(m){items.push({d:Math.floor(m[1].replace(/\t/g,'  ').length/2),ord:/\d/.test(m[2]),start:parseInt(m[2])||1,txt:m[3]});i++;continue}
+    if(lines[i].trim()&&/^\s{2,}/.test(lines[i])&&items.length){items[items.length-1].txt+='<br>'+lines[i].trim();i++;continue}break}i--;
+   let html='',stack=[];
+   items.forEach(it=>{while(stack.length&&stack[stack.length-1].d>it.d){html+='</li></'+stack.pop().tag+'>'}
+    const top=stack[stack.length-1];
+    if(!top||it.d>top.d){const tag=it.ord?'ol':'ul';stack.push({d:it.d,tag});html+='<'+tag+(it.ord&&it.start>1?' start="'+it.start+'"':'')+' class="mdl"><li>'+it.txt}
+    else html+='</li><li>'+it.txt});
+   while(stack.length)html+='</li></'+stack.pop().tag+'>';out.push(html);continue}
+  para.push(l)}
+ flush();return out.join('')}
 function md(t){const keep=[];const put=h=>'\u0000'+(keep.push(h)-1)+'\u0000';
  t=String(t);
  t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>put('<pre>'+esc(c.replace(/\n$/,''))+'</pre>'));
@@ -5011,9 +5049,8 @@ function md(t){const keep=[];const put=h=>'\u0000'+(keep.push(h)-1)+'\u0000';
  t=t.replace(/\\\(([\s\S]+?)\\\)/g,(m,c)=>put(tex(c.trim(),false)));
  t=t.replace(/(^|[^\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g,(m,p,c)=>p+put(tex(c,false)));
  t=esc(t);
- t=t.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1<i>$2</i>').replace(/^#{1,4} (.*)$/gm,'<b>$1</b>');
- t=t.split(/\n{2,}/).map(p=>{const tr=p.trim();if(/^\u0000\d+\u0000$/.test(tr)&&/^<(pre|div)/.test(keep[+tr.slice(1,-1)]))return tr;
-  if(/^\s*([-*]|\d+\.) /m.test(p))p=p.split('\n').map(l=>/^\s*[-*] /.test(l)?'• '+l.replace(/^\s*[-*] /,''):l).join('<br>');else p=p.replace(/\n/g,'<br>');return '<p>'+p+'</p>'}).join('');
+ t=t.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1<i>$2</i>');
+ t=mdBlocks(t,keep);
  return t.replace(/\u0000(\d+)\u0000/g,(m,i)=>keep[+i])}
 
 // ---- panel / views ----
