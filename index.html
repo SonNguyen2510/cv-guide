@@ -5090,8 +5090,10 @@ function showTab(t){$('view-chat').style.display=t==='chat'?'flex':'none';$('vie
 $('tab-chat').onclick=()=>showTab('chat');$('tab-notes').onclick=()=>showTab('notes');
 $('ask-x').onclick=closePanel;
 function fmt(ts){try{return new Date(ts).toLocaleString()}catch(e){return ''}}
-function bubble(cls,h,meta){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=h+(meta?'<div class="mt">'+meta+'</div>':'');msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
-function renderThread(){msgs.innerHTML='';
+function bubble(cls,h,meta){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=h+(meta?'<div class="mt">'+meta+'</div>':'');msgs.appendChild(d);if(!HOLD_SCROLL)msgs.scrollTop=msgs.scrollHeight;return d}
+let HOLD_SCROLL=false,LAST_THREAD=null;
+function renderThread(){const same=current&&LAST_THREAD===current.id;const keep=same?msgs.scrollTop:null;LAST_THREAD=current?current.id:null;HOLD_SCROLL=same;try{renderThread0()}finally{HOLD_SCROLL=false}if(keep!==null)msgs.scrollTop=keep}
+function renderThread0(){msgs.innerHTML='';
  if(!current){ctxBox.style.display='none';msgs.innerHTML='<div class="empty"><b>How notes work</b><br>• Select any text in the guide → <b>Ask Claude</b>. The passage is highlighted and your Q&amp;A is attached to it, like a comment.<br>• Click a highlighted passage later to reopen its conversation and ask follow-ups.<br>• Or just type below: the question is attached to the chapter you are reading.<br>• All notes are listed under <b>My notes</b>. Everything auto-saves; click <b>Link file</b> once to also store notes inside this HTML file.</div>';return}
  ctxBox.style.display='block';const saved=!current.pending;
  const head=current.kind!=='ch'?'<b>'+(current.kind==='hl'?'Your highlight':'Selected text')+'</b> · '+esc(current.title)+'<div class="quote">“'+esc(current.quote.length>260?current.quote.slice(0,260)+'…':current.quote)+'”</div>':'<b>Chapter question</b> · '+esc(current.title);
@@ -5253,7 +5255,7 @@ async function findGist(){let id=null;try{id=localStorage.getItem(GH_G)}catch(e)
 async function readGist(g){const f=g.files&&g.files[GIST_FILE];if(!f)return {notes:[],deleted:{}};let txt=f.content;if(f.truncated&&f.raw_url)txt=await (await fetch(f.raw_url)).text();try{return JSON.parse(txt||'{}')}catch(e){return {notes:[],deleted:{}}}}
 function mergeNotes(a,b,del){const m={};const ts=n=>n.u||n.created||0;[...a,...b].forEach(n=>{if(!n||!n.id)return;const o=m[n.id];if(!o||ts(n)>ts(o)||(ts(n)===ts(o)&&n.msgs.length>o.msgs.length))m[n.id]=n});
  return Object.values(m).filter(n=>!(del[n.id]&&del[n.id]>=ts(n)))}
-function applyNotes(arr){const before=new Map(NOTES.map(n=>[n.id,n]));const ids=new Set(arr.map(n=>n.id));
+function applyNotes(arr){const sig=a=>JSON.stringify(a.map(n=>[n.id,n.u||n.created,n.msgs.length]).sort());if(sig(arr)===sig(NOTES))return;const before=new Map(NOTES.map(n=>[n.id,n]));const ids=new Set(arr.map(n=>n.id));
  NOTES.forEach(n=>{if(!ids.has(n.id))unwrap(n.id)});
  const curId=current&&!current.pending?current.id:null;
  NOTES=arr.map(n=>{const o=before.get(n.id);if(o&&(o.u||o.created)===(n.u||n.created)&&o.msgs.length===n.msgs.length)return o;return n});
