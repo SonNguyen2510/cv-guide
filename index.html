@@ -248,6 +248,17 @@ table.mdt tr:nth-child(even) td{background:#f8fafb}
 .cvg-editor .pvh{font-size:12px;font-weight:700;color:#6A3D9A;margin-top:10px;text-transform:uppercase;letter-spacing:.5px}
 .cvg-editor .pvb{background:#fff;border:1px dashed #cdb8e3;border-radius:6px;padding:4px 12px;margin-top:4px}
 @media (max-width:900px){.cvg-edit{margin-left:-8px;padding-left:6px}}
+button.edit-ch{margin-left:8px;font-size:12px;font-weight:600;background:#fff;color:#6A3D9A;border:1px solid #cdb8e3;border-radius:14px;padding:3px 10px;cursor:pointer;vertical-align:middle}
+button.edit-ch:hover{background:#f4eefa}
+.cvg-edit.ins{border-left-style:solid;border-left-color:#2E7D32;background:linear-gradient(90deg,rgba(46,125,50,.05),transparent 60%)}
+.cvg-edit.ins .cvg-etag{color:#2E7D32}
+.cvg-edit.ins.orig>*:not(.cvg-etag){display:none}
+.cvg-target{outline:3px solid #6A3D9A;outline-offset:3px;border-radius:3px}
+.cvg-editor .psum{font-size:13.5px;color:#333;margin:4px 0 8px;font-style:italic}
+.cvg-editor .prop{border-top:1px dashed #cdb8e3;padding-top:8px;margin-top:8px}
+.cvg-editor .prop label{cursor:pointer}
+.cvg-editor .prop button{font-size:11.5px;border:1px solid #cdb8e3;background:#fff;color:#4a2a7a;border-radius:5px;padding:1px 8px;cursor:pointer}
+.cvg-editor .pvb svg{max-width:100%;height:auto}
 #ask .ctx .cbtn button{float:none;color:#333}
 @media (max-width:900px){#side{display:none}}
 @media print{#side,#ask,#ask-fab,#sel-ask,.lab,button.ask-ch{display:none!important}main{margin:0;padding:0}details.qa .a{display:block}}
@@ -309,7 +320,7 @@ table.mdt tr:nth-child(even) td{background:#f8fafb}
   <div class="title">Computer Vision Papers You Must Know</div>
   <div class="subtitle">38 chapters, 45+ papers — problem, key idea, how it works, results, limitations, interview questions — with diagrams, interactive labs, and an "Ask Claude" tutor. Expanded foundation-model coverage.</div>
   <div class="bar"></div>
-  <div class="how"><b>How to use this page.</b> Navigate with the sidebar (search by name). In every interview box, answer aloud first, then click a question to reveal the model answer. Green boxes are interactive labs — move the sliders. <b>Select any text → "Ask Claude about this"</b>: the passage is highlighted and the Q&amp;A opens <b>right under it, inside the page</b>. Afterwards it folds into a one-line <b>Q&amp;A</b> bar under the paragraph: click the bar (or the highlight) to expand or collapse it, and ask follow-ups there. "Ask about this chapter" and the orange button attach questions to a chapter. To change the guide itself, select text → <b>✎ Edit with Claude</b> (shorter, expand, simpler, fix errors, Vietnamese, table… or your own instruction), preview, then Accept; edited passages are marked in purple and can be shown in the original or reverted. All threads are in <b>My notes</b>; they auto-save in this browser, and after a one-time <b>Link file</b> (choose this same file) they are also written into this HTML automatically. Enter your Anthropic API key once in Settings — this browser remembers it; it is never written into the file.</div>
+  <div class="how"><b>How to use this page.</b> Navigate with the sidebar (search by name). In every interview box, answer aloud first, then click a question to reveal the model answer. Green boxes are interactive labs — move the sliders. <b>Select any text → "Ask Claude about this"</b>: the passage is highlighted and the Q&amp;A opens <b>right under it, inside the page</b>. Afterwards it folds into a one-line <b>Q&amp;A</b> bar under the paragraph: click the bar (or the highlight) to expand or collapse it, and ask follow-ups there. "Ask about this chapter" and the orange button attach questions to a chapter. To change the guide itself, use <b>✎ Edit chapter</b> next to a chapter title (Claude decides where to edit, and can add or redraw diagrams) or select text → <b>✎ Edit with Claude</b> to focus on a passage or diagram (shorter, expand, simpler, fix errors, Vietnamese, table… or your own instruction), preview, then Accept; edited passages are marked in purple and can be shown in the original or reverted. All threads are in <b>My notes</b>; they auto-save in this browser, and after a one-time <b>Link file</b> (choose this same file) they are also written into this HTML automatically. Enter your Anthropic API key once in Settings — this browser remembers it; it is never written into the file.</div>
 </section><section class="intro">
 <h1 class="nopart" id="how-to-use">How to use this guide</h1>
 
@@ -5308,115 +5319,179 @@ NOTES.forEach(n=>{if(n.kind==='hl')try{anchor(n)}catch(e){n._orphan=true}});badg
 showState();
 if(ghTok())setTimeout(pull,300);}
 
-// ---------- Edit with Claude: Claude rewrites a passage of the guide in place ----------
-// Edits are stored as records {id, sec, sigs[], orig, html, instr, t, u} next to the notes:
-// saved in this browser, synced through the gist, embedded when the file is saved. The original stays in the
-// record, so every edit can be shown side-by-side or reverted.
+// ---------- Edit with Claude: Claude decides where to change a chapter, can add or redraw diagrams ----------
+// Every accepted change is a record next to the notes (browser + gist + embedded file):
+//   {id, kind:'rep'|'ins', sec, sigs[] (rep: blocks replaced) | after:{sig}|{eid} (ins), orig, html, instr, batch, t, u}
+// The original HTML stays in the record, so each change can be compared or reverted.
 var EDITS=null;
 const BLOCK_SEL='p,ul,ol,table,.eq,pre,h3,h4,.tldr,.key,.nums,.you,.fig,blockquote,details.qa,.cvg-edit';
-const EDIT_SYS="You edit an HTML interview study guide on computer vision for Son (AI engineer: on-device 3D human pose/shape, AR, QNN/TFLite). You receive one or more HTML blocks of the guide plus an instruction. Return ONLY the replacement HTML fragment — no explanation, no markdown fences, no <html>/<body>. Keep the same kind of wrapper when sensible (if the input is <div class=\"key\">…</div>, return a div.key; a <p> stays paragraphs; a list stays a list). Allowed tags: p, ul, ol, li, b, strong, i, em, code, pre, sub, sup, br, table, thead, tbody, tr, th, td, div, span, h3, h4, blockquote, a. Allowed classes: tldr, key, nums, you, eq, t, code, mf. For maths you may use LaTeX ($...$ inline, $$...$$ display) or the HTML style already used. Keep facts correct; fix them if they are wrong. Unless the instruction says otherwise, write in the same language as the original block.";
+const EDIT_SYS=`You edit one chapter of an HTML interview study guide on computer vision for Son (AI engineer: on-device 3D human pose/shape, AR, Qualcomm QNN/TFLite).
+You get the chapter as numbered blocks B0…Bn in reading order (diagrams appear as [DIAGRAM] with caption and labels) and an instruction. If the user selected blocks they are listed as FOCUS — start there, but YOU decide where changes are needed: you may change several places, insert new blocks, add new diagrams, or redraw existing diagrams. Do not touch blocks that need no change.
+
+Output ONLY these tags, nothing else:
+<summary>one or two sentences describing what you changed and why</summary>
+<op type="replace" blocks="B3,B4">new HTML that replaces those consecutive blocks</op>
+<op type="insert_after" block="B7">new HTML inserted after B7</op>
+<op type="edit_diagram" block="B9">precise instruction for redrawing that existing diagram</op>
+
+HTML rules: tags p, ul, ol, li, b, strong, i, em, code, pre, sub, sup, br, table, thead, tbody, tr, th, td, div, span, h3, h4, blockquote, a. Classes: tldr (summary box), key (orange key-idea box), nums (purple worked-numbers box), you (green "your experience" box), eq (centred equation), t (table), code, cap (figure caption), fig (figure). Maths: LaTeX $...$ inline, $$...$$ display. Keep the guide's tone: clear, precise, interview-oriented.
+NEW DIAGRAMS: <div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H">…</svg><div class="cap">Figure: …</div></div>, W 600–760. Style: font-family "DejaVu Sans", font-size 11–14; boxes = rounded rect rx 6 with light fill (#E9F1F9 blue, #FFF8E6 orange, #EAF5EC green, #F1E8F7 purple, #F6F8FA grey) and stroke (#2E5A87, #C26A00, #2E7D32, #6A3D9A, #8a97a3); titles #0b3d63; arrows = line/path with marker-end defined in <defs>. Text must fit inside its box (≈0.6×font-size px per character); never overlap elements; leave 10px padding. Allowed SVG elements: svg, g, defs, marker, rect, circle, ellipse, line, polyline, polygon, path, text, tspan, linearGradient, radialGradient, stop, title. No scripts, images, foreignObject, external fonts or links.
+Write in the same language as the original unless the instruction asks otherwise. Keep facts correct and fix wrong or outdated ones.`;
+const DIAG_SYS=`You redraw one SVG diagram of a computer-vision study guide. You get its current HTML (<div class="fig"><svg>…</svg><div class="cap">…</div></div>) and an instruction. Return ONLY the new <div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="…">…</svg><div class="cap">…</div></div> — no explanation, no markdown fences. Keep the visual style of the original (fonts, colours, rounded boxes, arrow markers); keep the caption's "Figure N." prefix. Text must fit inside its box, nothing may overlap, keep 10px padding. Allowed SVG elements: svg, g, defs, marker, rect, circle, ellipse, line, polyline, polygon, path, text, tspan, linearGradient, radialGradient, stop, title. No scripts, images, foreignObject or links.`;
 function edList(){return EDITS||[]}
 function normTxt(s){return String(s||'').replace(/\s+/g,' ').trim()}
 function hashTxt(s){s=normTxt(s);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+':'+s.length}
 function cleanClone(el){const c=el.cloneNode(true);c.querySelectorAll('mark.cvg-hl').forEach(m=>{while(m.firstChild)m.parentNode.insertBefore(m.firstChild,m);m.remove()});
- c.querySelectorAll('.cvg-ignore,button.ask-ch,.cvg-etag').forEach(x=>x.remove());c.querySelectorAll('text.cvg-hl').forEach(t=>{t.classList.remove('cvg-hl','pending','flash');t.removeAttribute('data-id')});
- if(c.classList){c.classList.remove('cvg-hl')}return c}
+ c.querySelectorAll('.cvg-ignore,button.ask-ch,.cvg-etag').forEach(x=>x.remove());c.querySelectorAll('text.cvg-hl').forEach(t=>{t.classList.remove('cvg-hl','pending','flash');t.removeAttribute('data-id');if(!t.getAttribute('class'))t.removeAttribute('class')});
+ c.querySelectorAll('.katex').forEach(k=>{const a=k.querySelector('annotation');const disp=!!k.closest('.katex-display');k.replaceWith(document.createTextNode(a?(disp?'$$'+a.textContent+'$$':'$'+a.textContent+'$'):k.textContent))});
+ return c}
 function blockText(el){return cleanClone(el).textContent}
 function topBlocks(sec){return [...sec.querySelectorAll(BLOCK_SEL)].filter(b=>{if(b.closest('.lab,.cvg-ignore'))return false;let p=b.parentElement;while(p&&p!==sec){if(p.matches(BLOCK_SEL))return false;p=p.parentElement}return true})}
-function blockOfNode(n){const sec=chapterOf(n);if(!sec)return null;const el=n.nodeType===1?n:n.parentElement;const bl=topBlocks(sec);return bl.find(b=>b.contains(el))||null}
-// ---- sanitising Claude's HTML ----
-const OK_TAGS=new Set(['P','UL','OL','LI','B','STRONG','I','EM','CODE','PRE','SUB','SUP','BR','TABLE','THEAD','TBODY','TR','TH','TD','DIV','SPAN','H3','H4','BLOCKQUOTE','A']);
-const OK_CLASS=new Set(['tldr','key','nums','you','eq','t','code','mf','mathd']);
-function sanitize(html){html=String(html).replace(/^\s*```(?:html)?\s*/i,'').replace(/```\s*$/,'');
+function plainBlocks(sec){return topBlocks(sec).filter(b=>!b.classList.contains('cvg-edit'))}
+function blockOfNode(n){const sec=chapterOf(n);if(!sec)return null;const el=n.nodeType===1?n:n.parentElement;return topBlocks(sec).find(b=>b.contains(el))||null}
+// ---- sanitising Claude's output (HTML + SVG) ----
+const OK_TAGS=new Set('p ul ol li b strong i em code pre sub sup br table thead tbody tr th td div span h3 h4 blockquote a'.split(' '));
+const SVG_TAGS=new Set('svg g defs marker rect circle ellipse line polyline polygon path text tspan lineargradient radialgradient stop title'.split(' '));
+const OK_CLASS=new Set(['tldr','key','nums','you','eq','t','code','mf','mathd','fig','cap']);
+const SVG_ATTR=new Set(('x y x1 y1 x2 y2 cx cy r rx ry dx dy width height d points fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin stroke-opacity fill-opacity opacity transform viewbox xmlns '+
+ 'font-size font-family font-weight font-style text-anchor dominant-baseline alignment-baseline letter-spacing id marker-end marker-start marker-mid markerwidth markerheight refx refy orient markerunits offset stop-color stop-opacity '+
+ 'gradientunits gradienttransform fx fy preserveaspectratio rotate textlength lengthadjust visibility display').split(' '));
+function sanitize(html,pref){html=String(html).replace(/^\s*```(?:html|svg)?\s*/i,'').replace(/```\s*$/,'');pref=pref||('s'+Math.random().toString(36).slice(2,7));
  const doc=new DOMParser().parseFromString('<div id="r">'+html+'</div>','text/html');const root=doc.getElementById('r');
  (function walk(n){[...n.childNodes].forEach(c=>{if(c.nodeType===3)return;if(c.nodeType!==1){c.remove();return}
-  if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT|SVG|MATH|IMG|VIDEO|AUDIO)$/i.test(c.tagName)){c.remove();return}
+  const tag=c.tagName.toLowerCase(),inSvg=!!(c.namespaceURI&&c.namespaceURI.includes('svg'));
+  if(/^(script|style|iframe|object|embed|link|meta|form|input|button|textarea|select|math|img|image|video|audio|foreignobject|use|animate|set|animatetransform|a)$/.test(tag)&&(inSvg||tag!=='a')){c.remove();return}
   walk(c);
-  if(!OK_TAGS.has(c.tagName)){while(c.firstChild)c.parentNode.insertBefore(c.firstChild,c);c.remove();return}
-  [...c.attributes].forEach(a=>{const k=a.name.toLowerCase();
-   if(k==='class'){const v=a.value.split(/\s+/).filter(x=>OK_CLASS.has(x));if(v.length)c.setAttribute('class',v.join(' '));else c.removeAttribute('class')}
-   else if(k==='href'&&c.tagName==='A'&&/^https?:\/\//i.test(a.value)){c.setAttribute('target','_blank');c.setAttribute('rel','noopener')}
-   else if((k==='colspan'||k==='rowspan')&&/^\d{1,2}$/.test(a.value)){}
+  if(inSvg?!SVG_TAGS.has(tag):!OK_TAGS.has(tag)){while(c.firstChild)c.parentNode.insertBefore(c.firstChild,c);c.remove();return}
+  [...c.attributes].forEach(a=>{const k=a.name.toLowerCase(),v=a.value;
+   if(inSvg){if(!SVG_ATTR.has(k)||/javascript:|data:|expression\(/i.test(v)||(/url\(/i.test(v)&&!/^\s*url\(\s*#[\w-]+\s*\)\s*$/.test(v)))c.removeAttribute(a.name);return}
+   if(k==='class'){const cl=v.split(/\s+/).filter(x=>OK_CLASS.has(x));if(cl.length)c.setAttribute('class',cl.join(' '));else c.removeAttribute('class')}
+   else if(k==='href'&&tag==='a'&&/^https?:\/\//i.test(v)){c.setAttribute('target','_blank');c.setAttribute('rel','noopener')}
+   else if((k==='colspan'||k==='rowspan')&&/^\d{1,2}$/.test(v)){}
    else if(k==='target'||k==='rel'){}
    else c.removeAttribute(a.name)})})})(root);
+ // unique ids inside SVGs so markers/gradients never clash with the page
+ root.querySelectorAll('svg').forEach(sv=>{const ids=new Map();sv.querySelectorAll('[id]').forEach(el=>{const nid=pref+'-'+el.id;ids.set(el.id,nid);el.id=nid});
+  sv.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{if(/url\(#/.test(a.value))a.value=a.value.replace(/url\(\s*#([\w-]+)\s*\)/g,(m,id)=>'url(#'+(ids.get(id)||id)+')')}));
+  sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('style','width:100%;height:auto;max-width:100%')});
  return root.innerHTML}
-// render $…$ / $$…$$ inside an element (skips code/pre)
-function mathIn(el){if(!KATEX_READY)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('code,pre,.katex')?NodeFilter.FILTER_REJECT:(n.nodeValue.includes('$')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT)});
+// render $…$ / $$…$$ inside an element (skips code/pre/svg)
+function mathIn(el){if(!KATEX_READY)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('code,pre,.katex,svg')?NodeFilter.FILTER_REJECT:(n.nodeValue.includes('$')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT)});
  const list=[];let n;while((n=w.nextNode()))list.push(n);
  list.forEach(t=>{const s=t.nodeValue;const re=/\$\$([\s\S]+?)\$\$|(^|[^\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;let out='',last=0,m,hit=false;
   while((m=re.exec(s))){hit=true;if(m[1]!==undefined){out+=esc(s.slice(last,m.index))+'<span class="mathd">'+tex(m[1].trim(),true)+'</span>'}else{out+=esc(s.slice(last,m.index)+m[2])+tex(m[3],false)}last=re.lastIndex}
   if(!hit)return;out+=esc(s.slice(last));const tpl=document.createElement('template');tpl.innerHTML=out;t.parentNode.replaceChild(tpl.content,t)})}
-// ---- applying / reverting ----
-function wrapperFor(e){return document.querySelector('.cvg-edit[data-eid="'+e.id+'"]')}
-function fillWrapper(w,e,showOrig){w.innerHTML=showOrig?e.orig:e.html;w.classList.toggle('orig',!!showOrig);mathIn(w);
+// ---- applying / reverting records ----
+function wrapperFor(e){return document.querySelector('.cvg-edit[data-eid="'+(e.id||e)+'"]')}
+function fillWrapper(w,e,showOrig){const ins=e.kind==='ins';w.innerHTML=showOrig?(e.orig||''):e.html;w.classList.toggle('orig',!!showOrig);w.classList.toggle('ins',ins);mathIn(w);
  const tag=document.createElement('span');tag.className='cvg-etag cvg-ignore';
- tag.innerHTML='<b>✎ edited</b><button data-a="orig">'+(showOrig?'Show edit':'Show original')+'</button><button data-a="again">Edit again</button><button data-a="revert">Revert</button>';
+ tag.innerHTML='<b>'+(ins?'✚ added by Claude':'✎ edited')+'</b><button data-a="orig">'+(ins?(showOrig?'Show':'Hide'):(showOrig?'Show edit':'Show original'))+'</button><button data-a="again">Edit again</button><button data-a="revert">'+(ins?'Remove':'Revert')+'</button>';
  tag.title=e.instr?('Instruction: '+e.instr):'';w.insertBefore(tag,w.firstChild);
  tag.onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(!a)return;ev.preventDefault();ev.stopPropagation();
-  if(a==='orig')fillWrapper(w,e,!w.classList.contains('orig'));else if(a==='again')openEditor([w],e);else if(a==='revert')revertEdit(e,true)}}
-function applyEdit(e){if(wrapperFor(e))return true;const sec=$(e.sec);if(!sec)return false;const bl=topBlocks(sec).filter(b=>!b.classList.contains('cvg-edit'));
- const sigs=bl.map(b=>hashTxt(blockText(b)));let at=-1;
+  if(a==='orig')fillWrapper(w,e,!w.classList.contains('orig'));else if(a==='again')openEditor({sec:chapterOf(w),focus:[w]});else if(a==='revert')revertEdit(e,true)}}
+function mkWrapper(e){const w=document.createElement('div');w.className='cvg-edit';w.dataset.eid=e.id;return w}
+function applyEdit(e){if(wrapperFor(e))return true;const sec=$(e.sec);if(!sec)return false;e.kind=e.kind||'rep';
+ if(e.kind==='ins'){let anchor=null;if(e.after&&e.after.eid)anchor=wrapperFor(e.after.eid);else if(e.after&&e.after.sig)anchor=plainBlocks(sec).find(b=>hashTxt(blockText(b))===e.after.sig);else if(e.after&&e.after.head)anchor=sec.querySelector('h2');
+  if(!anchor){e._orphan=true;return false}e._orphan=false;let ref=anchor.nextSibling;
+  while(ref&&ref.nodeType===1&&(ref.classList.contains('cvg-slot')||ref.classList.contains('cvg-editor')||(ref.classList.contains('cvg-edit')&&ref.classList.contains('ins'))))ref=ref.nextSibling;
+  const w=mkWrapper(e);anchor.parentNode.insertBefore(w,ref);fillWrapper(w,e,false);return true}
+ const bl=plainBlocks(sec);const sigs=bl.map(b=>hashTxt(blockText(b)));let at=-1;
  for(let i=0;i+e.sigs.length<=bl.length;i++){if(e.sigs.every((s,k)=>sigs[i+k]===s)){at=i;break}}
  if(at<0){e._orphan=true;return false}e._orphan=false;
- const grp=bl.slice(at,at+e.sigs.length);const w=document.createElement('div');w.className='cvg-edit';w.dataset.eid=e.id;
- grp[0].parentNode.insertBefore(w,grp[0]);grp.forEach(b=>{b.querySelectorAll('mark.cvg-hl').forEach(m=>{});b.remove()});fillWrapper(w,e,false);return true}
-function revertEdit(e,user){if(user&&!confirm('Revert this edit and restore the original text?'))return;const w=wrapperFor(e);
- if(w){const tpl=document.createElement('template');tpl.innerHTML=e.orig;w.parentNode.replaceChild(tpl.content,w)}
- if(user){EDITS=edList().filter(x=>x.id!==e.id);DELETED[e.id]=Date.now();reanchorMissing();changed();renderEditList()}}
+ const grp=bl.slice(at,at+e.sigs.length);const w=mkWrapper(e);grp[0].parentNode.insertBefore(w,grp[0]);grp.forEach(b=>b.remove());fillWrapper(w,e,false);return true}
+function unapply(e){const w=wrapperFor(e);if(!w)return;if(e.kind==='ins'){w.remove();return}const tpl=document.createElement('template');tpl.innerHTML=e.orig;w.parentNode.replaceChild(tpl.content,w)}
+function applyAll(list){list.filter(e=>(e.kind||'rep')!=='ins').forEach(e=>{try{applyEdit(e)}catch(err){e._orphan=true}});
+ for(let pass=0;pass<3;pass++)list.filter(e=>e.kind==='ins'&&!wrapperFor(e)).sort((a,b)=>a.t-b.t).forEach(e=>{try{applyEdit(e)}catch(err){e._orphan=true}})}
+function revertEdit(e,user){if(user&&!confirm(e.kind==='ins'?'Remove this added passage/diagram?':'Revert this edit and restore the original?'))return;
+ // inserts anchored on this record move to the restored original (or disappear with it)
+ unapply(e);if(!user)return;EDITS=edList().filter(x=>x.id!==e.id);DELETED[e.id]=Date.now();
+ edList().forEach(x=>{if(x.kind==='ins'&&x.after&&x.after.eid===e.id){unapply(x);x.after=e.kind==='rep'?{sig:e.sigs[e.sigs.length-1]}:(e.after||{});x.u=Date.now();applyEdit(x)}});
+ reanchorMissing();changed();renderEditList()}
 function reanchorMissing(){NOTES.forEach(n=>{if(n.kind==='hl'&&!document.querySelector('.cvg-hl[data-id="'+n.id+'"]'))try{anchor(n)}catch(err){n._orphan=true}});renderCards()}
-function initEdits(local,embedded){const L=local&&local.edits,E=embedded&&embedded.edits;EDITS=(local&&(!embedded||local.t>=embedded.t)?L:E)||L||E||[];
- EDITS.forEach(e=>{try{applyEdit(e)}catch(err){e._orphan=true}})}
+function initEdits(local,embedded){const L=local&&local.edits,E=embedded&&embedded.edits;EDITS=(local&&(!embedded||local.t>=embedded.t)?L:E)||L||E||[];applyAll(EDITS)}
 function syncEdits(arr){const sig=a=>JSON.stringify(a.map(e=>[e.id,e.u||e.t]).sort());if(sig(arr)===sig(edList()))return false;
- const now=new Map(edList().map(e=>[e.id,e]));const nxt=new Map(arr.map(e=>[e.id,e]));
- now.forEach((e,id)=>{const n=nxt.get(id);if(!n||(n.u||n.t)!==(e.u||e.t))revertEdit(e,false)});
- EDITS=arr;EDITS.forEach(e=>{try{applyEdit(e)}catch(err){e._orphan=true}});reanchorMissing();renderEditList();return true}
+ [...edList()].reverse().forEach(unapply);EDITS=arr;applyAll(EDITS);reanchorMissing();renderEditList();return true}
 function mergeEdits(a,b,del){const m={};const ts=e=>e.u||e.t||0;[...a,...b].forEach(e=>{if(!e||!e.id)return;const o=m[e.id];if(!o||ts(e)>ts(o))m[e.id]=e});return Object.values(m).filter(e=>!(del[e.id]&&del[e.id]>=ts(e)))}
 function cleanEdits(){return edList().map(e=>{const o=Object.assign({},e);delete o._orphan;return o})}
 function rerenderEditMath(){edList().forEach(e=>{const w=wrapperFor(e);if(w&&!w.classList.contains('orig')&&/\$/.test(e.html))fillWrapper(w,e,false)});reanchorMissing()}
+// ---- describing a chapter to Claude ----
+function describe(sec,focus){const bl=topBlocks(sec);const lines=[];
+ bl.forEach((b,i)=>{let h;if(b.classList.contains('fig')||(b.classList.contains('cvg-edit')&&b.querySelector(':scope > .fig')&&b.children.length<=2)){const f=b.classList.contains('fig')?b:b.querySelector('.fig');const cap=f.querySelector('.cap');
+   const labels=[...f.querySelectorAll('svg text')].map(t=>t.textContent.trim()).filter(Boolean);h='[DIAGRAM] caption: '+(cap?normTxt(cap.textContent):'(none)')+' | labels: '+labels.slice(0,60).join(' · ')}
+  else{const c=cleanClone(b);if(c.classList.contains('cvg-edit')){h=c.innerHTML}else h=c.outerHTML;h=h.replace(/\s+\n/g,'\n')}
+  lines.push('<block id="B'+i+'"'+(focus&&focus.includes(b)?' focus="yes"':'')+'>\n'+h+'\n</block>')});
+ return {bl,text:lines.join('\n')}}
+function parseOps(txt){const ops=[];let m;const re=/<op\s+([^>]*)>([\s\S]*?)<\/op>/g;
+ while((m=re.exec(txt))){const at={};m[1].replace(/(\w+)\s*=\s*"([^"]*)"/g,(x,k,v)=>{at[k.toLowerCase()]=v});ops.push({type:(at.type||'').toLowerCase(),blocks:(at.blocks||at.block||'').split(/[,\s]+/).filter(Boolean),body:m[2].trim()})}
+ const sm=txt.match(/<summary>([\s\S]*?)<\/summary>/);return {ops,summary:sm?sm[1].trim():''}}
 // ---- the inline editor ----
 let editor=null;
-function closeEditor(){if(editor){editor.remove();editor=null}}
-function openEditor(blocks,existing){closeEditor();pop.style.display='none';editBtn.style.display='none';
- if(blocks.some(b=>b.classList.contains('fig'))){alert('Diagrams cannot be edited — select text in a paragraph, list, table or box instead.');return}
- const sec=chapterOf(blocks[0]);const ed=document.createElement('div');ed.className='cvg-editor cvg-ignore';editor=ed;
- ed.innerHTML='<div class="eh"><b>✎ Edit with Claude</b><span>'+(existing?'re-editing an edited passage':blocks.length+' block'+(blocks.length>1?'s':'')+' selected')+'</span><button class="ex">×</button></div>'+
-  '<div class="chips"><button data-i="Make this shorter and crisper, keep the key facts.">Shorter</button><button data-i="Expand this with a clearer explanation and a small concrete example.">Expand + example</button><button data-i="Explain this more simply, as if to a smart beginner.">Simpler</button><button data-i="Check this for factual errors or outdated claims and fix them.">Fix errors</button><button data-i="Add a short Vietnamese explanation after the English text.">+ Vietnamese</button><button data-i="Turn this into a compact comparison table.">As a table</button></div>'+
-  '<textarea placeholder="Tell Claude how to change this passage… (Enter to send)"></textarea><div class="eb"><button class="go">Rewrite</button><span class="est"></span></div><div class="prev"></div>';
- const last=blocks[blocks.length-1];last.parentNode.insertBefore(ed,last.nextSibling);
+function closeEditor(){if(editor){editor.remove();editor=null}document.querySelectorAll('.cvg-target').forEach(x=>x.classList.remove('cvg-target'))}
+function openEditor(o){closeEditor();pop.style.display='none';editBtn.style.display='none';const sec=o.sec;if(!sec){alert('Open a chapter first.');return}
+ const focus=o.focus||[];const ed=document.createElement('div');ed.className='cvg-editor cvg-ignore';editor=ed;
+ const what=focus.length?(focus.length+' selected block'+(focus.length>1?'s':'')+' as focus — Claude may also change other places'):'whole chapter — Claude decides where to change';
+ ed.innerHTML='<div class="eh"><b>✎ Edit with Claude</b><span>'+esc(chTitle(sec))+' · '+what+'</span><button class="ex" title="Close">×</button></div>'+
+  '<div class="chips"><button data-i="Make this shorter and crisper; keep the key facts.">Shorter</button><button data-i="Expand with a clearer explanation and a small concrete example.">Expand + example</button><button data-i="Explain this more simply, as to a smart beginner.">Simpler</button><button data-i="Check for factual errors or outdated claims and fix them.">Fix errors</button><button data-i="Add a short Vietnamese explanation after the English text.">+ Vietnamese</button><button data-i="Add a clear diagram where it would help understanding most.">+ Diagram</button><button data-i="Improve the existing diagram(s) here: clearer labels, no overlaps, add the missing pieces.">Improve diagram</button><button data-i="Add 2–3 likely interview questions with model answers where they fit.">+ Interview Qs</button></div>'+
+  '<textarea placeholder="Tell Claude what to change — it decides where (Enter to send, Shift+Enter new line)"></textarea><div class="eb"><button class="go">Let Claude edit</button><span class="est"></span></div><div class="prev"></div>';
+ const anchorEl=focus.length?focus[focus.length-1]:sec.querySelector('h2');anchorEl.parentNode.insertBefore(ed,anchorEl.nextSibling);
  const ta2=ed.querySelector('textarea'),st=ed.querySelector('.est'),pv=ed.querySelector('.prev'),go=ed.querySelector('.go');
- ed.querySelector('.ex').onclick=closeEditor;ed.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{ta2.value=b.dataset.i;run()});
+ ed.querySelector('.ex').onclick=closeEditor;go.onclick=()=>run();ed.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{ta2.value=b.dataset.i;run()});
  ta2.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}if(e.key==='Escape')closeEditor()});
- const origHtml=existing?existing.orig:blocks.map(b=>cleanClone(b).outerHTML).join('\n');
- const currentHtml=existing?existing.html:origHtml;
- let result=null;
- async function run(){const instr=ta2.value.trim();if(!instr)return;go.disabled=true;st.textContent='Claude is rewriting…';pv.innerHTML='';let n=0;
-  try{const r=await callClaude([{role:'user',content:'Chapter: "'+chTitle(sec)+'"\n\nChapter text (context only):\n"""'+chText(sec,9000)+'"""\n\nHTML BLOCK(S) TO EDIT:\n'+currentHtml+'\n\nINSTRUCTION: '+instr}],d=>{n+=d.length;st.textContent='Claude is rewriting… '+n+' characters'},EDIT_SYS);
-   result={html:sanitize(r.text),instr};if(!normTxt(result.html.replace(/<[^>]+>/g,''))){throw new Error('Claude returned an empty passage')}
-   pv.innerHTML='<div class="pvh">Preview</div><div class="pvb"></div><div class="eb"><button class="ok">Accept</button><button class="retry">Try again</button><button class="no">Discard</button></div>';
-   const pb=pv.querySelector('.pvb');pb.innerHTML=result.html;mathIn(pb);st.textContent='';
-   pv.querySelector('.ok').onclick=accept;pv.querySelector('.retry').onclick=()=>run();pv.querySelector('.no').onclick=()=>{pv.innerHTML='';result=null}}
+ let props=[],ctx=null,instr='';
+ async function run(){instr=ta2.value.trim();if(!instr)return;go.disabled=true;pv.innerHTML='';props=[];let n=0;
+  try{ctx=describe(sec,focus);st.textContent='Claude is reading the chapter and deciding where to edit…';
+   const r=await callClaude([{role:'user',content:'CHAPTER "'+chTitle(sec)+'" as blocks:\n'+ctx.text+'\n\n'+(focus.length?'FOCUS blocks: '+focus.map(f=>'B'+ctx.bl.indexOf(f)).join(', ')+'\n\n':'')+'INSTRUCTION: '+instr}],d=>{n+=d.length;st.textContent='Claude is writing the changes… '+n+' characters'},EDIT_SYS);
+   const P=parseOps(r.text);if(!P.ops.length)throw new Error('Claude did not propose any change'+(P.summary?': '+P.summary:(r.text?' — reply: '+r.text.slice(0,200):'')));
+   for(const op of P.ops){const idx=op.blocks.map(b=>parseInt(String(b).replace(/\D/g,''))).filter(i=>i>=0&&i<ctx.bl.length);
+    if(op.type==='edit_diagram'){const b=ctx.bl[idx[0]];if(!b)continue;st.textContent='Redrawing diagram B'+idx[0]+'…';
+     const cur=cleanClone(b.classList.contains('cvg-edit')?b:b);const curHtml=b.classList.contains('cvg-edit')?cur.innerHTML:cur.outerHTML;
+     const r2=await callClaude([{role:'user',content:'CURRENT DIAGRAM HTML:\n'+curHtml+'\n\nINSTRUCTION: '+op.body+'\n(Overall user request: '+instr+')'}],d=>{n+=d.length;st.textContent='Redrawing diagram… '+n+' characters'},DIAG_SYS);
+     props.push({type:'replace',idx:[idx[0]],html:sanitize(r2.text),label:'Redraw diagram B'+idx[0]})}
+    else if(op.type==='replace'&&idx.length){const lo=Math.min(...idx),hi=Math.max(...idx);const rng=[];for(let i=lo;i<=hi;i++)rng.push(i);props.push({type:'replace',idx:rng,html:sanitize(op.body),label:'Replace B'+lo+(hi>lo?'–B'+hi:'')})}
+    else if(op.type==='insert_after'){const i=op.blocks[0]&&/head|start|top/i.test(op.blocks[0])?-1:idx[0];if(i===undefined)continue;props.push({type:'insert',idx:[i],html:sanitize(op.body),label:i<0?'Insert at the start of the chapter':'Insert after B'+i})}}
+   props=props.filter(p=>normTxt(p.html.replace(/<[^>]+>/g,''))||/<svg/.test(p.html));if(!props.length)throw new Error('Claude\'s changes were empty after safety filtering');
+   st.textContent='';renderProps(P.summary)}
   catch(err){st.textContent='Error: '+err.message}go.disabled=false}
- function accept(){if(!result)return;const now=Date.now();
-  if(existing){existing.html=result.html;existing.instr=result.instr;existing.u=now;const w=wrapperFor(existing);if(w)fillWrapper(w,existing,false)}
-  else{const e={id:'e'+now.toString(36)+Math.random().toString(36).slice(2,5),sec:sec.id,sigs:blocks.map(b=>hashTxt(blockText(b))),orig:origHtml,html:result.html,instr:result.instr,t:now,u:now};
-   EDITS=edList().concat([e]);applyEdit(e)}
-  closeEditor();reanchorMissing();changed();renderEditList()}
+ function renderProps(summary){pv.innerHTML='<div class="pvh">Claude proposes '+props.length+' change'+(props.length>1?'s':'')+'</div>'+(summary?'<div class="psum">'+esc(summary)+'</div>':'')+
+   props.map((p,k)=>'<div class="prop" data-k="'+k+'"><label><input type="checkbox" checked> <b>'+esc(p.label)+'</b></label> <button class="pj">Show where</button>'+(p.type==='replace'?' <button class="pc">Compare with current</button>':'')+'<div class="pvb"></div></div>').join('')+
+   '<div class="eb"><button class="ok">Accept selected</button><button class="retry">Try again</button><button class="no">Discard</button></div>';
+  pv.querySelectorAll('.prop').forEach(el=>{const p=props[+el.dataset.k];const pb=el.querySelector('.pvb');pb.innerHTML=p.html;mathIn(pb);
+   el.querySelector('.pj').onclick=()=>{document.querySelectorAll('.cvg-target').forEach(x=>x.classList.remove('cvg-target'));const b=p.idx[0]<0?sec.querySelector('h2'):ctx.bl[p.idx[0]];if(b){p.idx.forEach(i=>ctx.bl[i]&&ctx.bl[i].classList.add('cvg-target'));b.scrollIntoView({block:'center'})}};
+   const pc=el.querySelector('.pc');if(pc)pc.onclick=()=>{const cur=pb.dataset.cur==='1';pb.dataset.cur=cur?'':'1';pc.textContent=cur?'Compare with current':'Show proposal';
+    if(cur){pb.innerHTML=p.html}else{pb.innerHTML=p.idx.map(i=>{const c=cleanClone(ctx.bl[i]);c.querySelectorAll('.cvg-etag').forEach(x=>x.remove());return c.classList.contains('cvg-edit')?c.innerHTML:c.outerHTML}).join('')}mathIn(pb)}});
+  pv.querySelector('.ok').onclick=accept;pv.querySelector('.retry').onclick=run;pv.querySelector('.no').onclick=()=>{pv.innerHTML='';closeEditor()}}
+ function accept(){const chosen=props.filter((p,k)=>pv.querySelector('.prop[data-k="'+k+'"] input').checked);if(!chosen.length)return;
+  const now=Date.now(),batch='b'+now.toString(36);let made=0,skipped=0;const mk=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  // resolve targets before touching the DOM (indices refer to ctx.bl)
+  const plan=chosen.map(p=>({p,els:p.idx.map(i=>i<0?null:ctx.bl[i])}));const replacedBy=new Map();
+  plan.sort((x,y)=>(x.p.type==='insert')-(y.p.type==='insert'));
+  plan.forEach(({p,els})=>{
+   if(p.type==='insert'){const a=els[0];const viaRep=a&&replacedBy.get(a);const e={id:mk(),kind:'ins',sec:sec.id,after:!a?{head:1}:(viaRep?{eid:viaRep}:(a.classList.contains('cvg-edit')?{eid:a.dataset.eid}:{sig:hashTxt(blockText(a))})),orig:'',html:p.html,instr,batch,t:Date.now(),u:Date.now()};
+    EDITS=edList().concat([e]);if(applyEdit(e))made++;else skipped++;return}
+   if(els.some(x=>!x||!x.isConnected)){skipped++;return}
+   const wr=els.filter(x=>x.classList.contains('cvg-edit'));
+   if(wr.length===1&&els.length===1){const e=edList().find(x=>x.id===wr[0].dataset.eid);if(!e){skipped++;return}e.html=p.html;e.instr=instr;e.u=Date.now();fillWrapper(wr[0],e,false);made++;return}
+   if(wr.length){skipped++;return}
+   const e={id:mk(),kind:'rep',sec:sec.id,sigs:els.map(b=>hashTxt(blockText(b))),orig:els.map(b=>cleanClone(b).outerHTML).join('\n'),html:p.html,instr,batch,t:Date.now(),u:Date.now()};
+   EDITS=edList().concat([e]);if(applyEdit(e)){made++;els.forEach(b=>replacedBy.set(b,e.id))}else skipped++});
+  closeEditor();reanchorMissing();changed();renderEditList();
+  if(skipped)alert(made+' change(s) applied, '+skipped+' skipped (they overlapped an earlier edit — use "Edit again" on that passage).')}
  setTimeout(()=>{try{ta2.focus({preventScroll:true})}catch(e){}},50)}
-// ---- second button next to "Ask Claude about this" ----
+// ---- entry points: selection button, chapter button ----
 const editBtn=document.createElement('button');editBtn.id='sel-edit';editBtn.textContent='✎ Edit with Claude';document.body.appendChild(editBtn);
 new MutationObserver(()=>{if(pop.style.display==='block'){editBtn.style.display='block';editBtn.style.top=pop.style.top;editBtn.style.left=(parseFloat(pop.style.left)+pop.offsetWidth+6)+'px'}else editBtn.style.display='none'}).observe(pop,{attributes:true,attributeFilter:['style']});
 editBtn.addEventListener('mousedown',e=>e.preventDefault());
 editBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const s=window.getSelection();let r=selRange;if(s&&s.rangeCount&&s.toString().trim())r=s.getRangeAt(0).cloneRange();if(!r)return;
- const a=blockOfNode(r.startContainer),b=blockOfNode(r.endContainer);if(!a){alert('Select text inside a chapter to edit it.');return}
- const sec=chapterOf(a);let blocks=[a];if(b&&b!==a&&chapterOf(b)===sec){const bl=topBlocks(sec);const i=bl.indexOf(a),j=bl.indexOf(b);if(i>=0&&j>i)blocks=bl.slice(i,j+1)}
- const ex=blocks.length===1&&blocks[0].classList.contains('cvg-edit')?edList().find(x=>x.id===blocks[0].dataset.eid):null;
- if(!ex&&blocks.some(x=>x.classList.contains('cvg-edit'))){alert('Part of this selection was already edited — use "Edit again" on that passage, or select only unedited text.');return}
- try{s.removeAllRanges()}catch(err){}openEditor(ex?[blocks[0]]:blocks,ex)});
+ const a=blockOfNode(r.startContainer),b=blockOfNode(r.endContainer);const sec=a?chapterOf(a):chapterOf(r.startContainer);if(!sec){alert('Select text inside a chapter to edit it.');return}
+ let blocks=a?[a]:[];if(a&&b&&b!==a&&chapterOf(b)===sec){const bl=topBlocks(sec);const i=bl.indexOf(a),j=bl.indexOf(b);if(i>=0&&j>i)blocks=bl.slice(i,j+1)}
+ try{s.removeAllRanges()}catch(err){}openEditor({sec,focus:blocks})});
+document.querySelectorAll('button.ask-ch').forEach(b=>{const e=document.createElement('button');e.className='edit-ch';e.textContent='✎ Edit chapter';e.title='Let Claude edit this chapter — it decides where (text and diagrams)';
+ e.onclick=ev=>{ev.preventDefault();openEditor({sec:$(b.dataset.sec),focus:[]})};b.parentNode.insertBefore(e,b.nextSibling)});
 // ---- list of edits inside "My notes" ----
 function renderEditList(){const box=$('nlist');if(!box)return;let el=$('elist');if(!el){el=document.createElement('div');el.id='elist';box.parentNode.appendChild(el)}
  const L=edList();if(!L.length){el.innerHTML='';return}
- el.innerHTML='<div class="ng"><div class="ngh">Edits to the guide ('+L.length+')</div>'+L.map(e=>'<div class="ni" data-eid="'+e.id+'"><div class="nq ch">✎ '+esc((e.instr||'').slice(0,120))+'</div><div class="nm">'+esc(($(e.sec)?chTitle($(e.sec)):e.sec))+' · '+fmt(e.u||e.t)+(e._orphan?' · <span class="orph">original text not found</span>':'')+'</div></div>').join('')+'</div>';
- el.querySelectorAll('.ni').forEach(x=>x.onclick=()=>{const w=document.querySelector('.cvg-edit[data-eid="'+x.dataset.eid+'"]');if(w){w.scrollIntoView({block:'center'});w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}})}
+ el.innerHTML='<div class="ng"><div class="ngh">Changes Claude made to the guide ('+L.length+')</div>'+L.map(e=>'<div class="ni" data-eid="'+e.id+'"><div class="nq ch">'+(e.kind==='ins'?'✚ ':'✎ ')+esc((e.instr||'').slice(0,120))+'</div><div class="nm">'+esc(($(e.sec)?chTitle($(e.sec)):e.sec))+' · '+fmt(e.u||e.t)+(/<svg/.test(e.html||'')?' · diagram':'')+(e._orphan?' · <span class="orph">original text not found</span>':'')+'</div></div>').join('')+'</div>';
+ el.querySelectorAll('.ni').forEach(x=>x.onclick=()=>{const w=wrapperFor(x.dataset.eid);if(w){w.scrollIntoView({block:'center'});w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}})}
 renderEditList();$('tab-notes').addEventListener('click',renderEditList);
 startup();
 
