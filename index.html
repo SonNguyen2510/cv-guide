@@ -227,6 +227,27 @@ table.mdt tr:nth-child(even) td{background:#f8fafb}
 .mdl{margin:4px 0 6px;padding-left:22px}.mdl li{margin:2px 0}
 .mdq{border-left:3px solid #c9d3dc;margin:6px 0;padding:2px 10px;color:#444}
 .mdhr{border:none;border-top:1px solid #dde5ec;margin:10px 0}
+/* ---- Edit with Claude ---- */
+#sel-edit{position:absolute;z-index:45;display:none;background:#6A3D9A;color:#fff;border:none;border-radius:16px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.cvg-edit{position:relative;border-left:3px solid #6A3D9A;padding-left:12px;margin-left:-15px;background:linear-gradient(90deg,rgba(106,61,154,.05),transparent 60%)}
+.cvg-edit.orig{border-left-style:dashed;opacity:.85}
+.cvg-edit.flash{animation:cvgflashe 1.6s}
+@keyframes cvgflashe{0%,40%{background:rgba(106,61,154,.18)}100%{background:transparent}}
+.cvg-etag{display:flex;gap:6px;align-items:center;font-size:11.5px;color:#6A3D9A;margin:2px 0 2px;font-family:Arial,sans-serif}
+.cvg-etag button{font-size:11px;border:1px solid #cdb8e3;background:#fff;color:#4a2a7a;border-radius:5px;padding:1px 7px;cursor:pointer}
+.cvg-editor{border:1px solid #cdb8e3;border-left:4px solid #6A3D9A;border-radius:8px;background:#faf7fd;margin:8px 0 14px;padding:8px 12px;font-size:14.5px}
+.cvg-editor .eh{display:flex;gap:10px;align-items:center}.cvg-editor .eh span{color:#777;font-size:12.5px;flex:1}
+.cvg-editor .eh .ex{border:none;background:none;font-size:18px;cursor:pointer;color:#6A3D9A}
+.cvg-editor .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cvg-editor .chips button{font-size:12.5px;border:1px solid #cdb8e3;background:#fff;color:#4a2a7a;border-radius:14px;padding:3px 10px;cursor:pointer}
+.cvg-editor textarea{width:100%;box-sizing:border-box;height:56px;border:1px solid #cdb8e3;border-radius:6px;padding:6px 8px;font:inherit;font-size:14px;resize:vertical}
+.cvg-editor .eb{display:flex;gap:8px;align-items:center;margin-top:6px}
+.cvg-editor .eb button{font-size:13px;border:1px solid #6A3D9A;background:#fff;color:#4a2a7a;border-radius:6px;padding:4px 12px;cursor:pointer}
+.cvg-editor .eb .go,.cvg-editor .eb .ok{background:#6A3D9A;color:#fff}
+.cvg-editor .est{font-size:12.5px;color:#6A3D9A}
+.cvg-editor .pvh{font-size:12px;font-weight:700;color:#6A3D9A;margin-top:10px;text-transform:uppercase;letter-spacing:.5px}
+.cvg-editor .pvb{background:#fff;border:1px dashed #cdb8e3;border-radius:6px;padding:4px 12px;margin-top:4px}
+@media (max-width:900px){.cvg-edit{margin-left:-8px;padding-left:6px}}
 #ask .ctx .cbtn button{float:none;color:#333}
 @media (max-width:900px){#side{display:none}}
 @media print{#side,#ask,#ask-fab,#sel-ask,.lab,button.ask-ch{display:none!important}main{margin:0;padding:0}details.qa .a{display:block}}
@@ -288,7 +309,7 @@ table.mdt tr:nth-child(even) td{background:#f8fafb}
   <div class="title">Computer Vision Papers You Must Know</div>
   <div class="subtitle">38 chapters, 45+ papers — problem, key idea, how it works, results, limitations, interview questions — with diagrams, interactive labs, and an "Ask Claude" tutor. Expanded foundation-model coverage.</div>
   <div class="bar"></div>
-  <div class="how"><b>How to use this page.</b> Navigate with the sidebar (search by name). In every interview box, answer aloud first, then click a question to reveal the model answer. Green boxes are interactive labs — move the sliders. <b>Select any text → "Ask Claude about this"</b>: the passage is highlighted and the Q&amp;A opens <b>right under it, inside the page</b>. Afterwards it folds into a one-line <b>Q&amp;A</b> bar under the paragraph: click the bar (or the highlight) to expand or collapse it, and ask follow-ups there. "Ask about this chapter" and the orange button attach questions to a chapter. All threads are in <b>My notes</b>; they auto-save in this browser, and after a one-time <b>Link file</b> (choose this same file) they are also written into this HTML automatically. Enter your Anthropic API key once in Settings — this browser remembers it; it is never written into the file.</div>
+  <div class="how"><b>How to use this page.</b> Navigate with the sidebar (search by name). In every interview box, answer aloud first, then click a question to reveal the model answer. Green boxes are interactive labs — move the sliders. <b>Select any text → "Ask Claude about this"</b>: the passage is highlighted and the Q&amp;A opens <b>right under it, inside the page</b>. Afterwards it folds into a one-line <b>Q&amp;A</b> bar under the paragraph: click the bar (or the highlight) to expand or collapse it, and ask follow-ups there. "Ask about this chapter" and the orange button attach questions to a chapter. To change the guide itself, select text → <b>✎ Edit with Claude</b> (shorter, expand, simpler, fix errors, Vietnamese, table… or your own instruction), preview, then Accept; edited passages are marked in purple and can be shown in the original or reverted. All threads are in <b>My notes</b>; they auto-save in this browser, and after a one-time <b>Link file</b> (choose this same file) they are also written into this HTML automatically. Enter your Anthropic API key once in Settings — this browser remembers it; it is never written into the file.</div>
 </section><section class="intro">
 <h1 class="nopart" id="how-to-use">How to use this guide</h1>
 
@@ -5009,7 +5030,7 @@ function secOrder(id){const all=[...document.querySelectorAll('section.paper')];
 // ---- markdown + LaTeX (KaTeX from cdnjs; falls back to showing the TeX source if offline) ----
 let KATEX_READY=false;
 (function(){try{const v='0.16.9',base='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/'+v+'/';const l=document.createElement('link');l.rel='stylesheet';l.href=base+'katex.min.css';document.head.appendChild(l);
- const sc=document.createElement('script');sc.src=base+'katex.min.js';sc.onload=()=>{KATEX_READY=!!window.katex;try{renderThread();renderCards()}catch(e){}};document.head.appendChild(sc)}catch(e){}})();
+ const sc=document.createElement('script');sc.src=base+'katex.min.js';sc.onload=()=>{KATEX_READY=!!window.katex;try{rerenderEditMath();renderThread();renderCards()}catch(e){}};document.head.appendChild(sc)}catch(e){}})();
 function tex(src,display){if(KATEX_READY){try{return window.katex.renderToString(src,{displayMode:display,throwOnError:false,strict:'ignore',output:'html'})}catch(e){}}
  return display?'<pre class="texsrc">'+esc(src)+'</pre>':'<code class="texsrc">'+esc(src)+'</code>'}
 // block-level markdown: tables, lists (nested), headings, quotes, rules, paragraphs
@@ -5135,8 +5156,8 @@ $('newq').onclick=()=>{discardPending();current=null;newNote('ch',currentChapter
 
 // ---- asking ----
 const MAX_TOKENS=8000,MAX_CONT=3;
-async function oneCall(key,model,messages,onDelta){
- const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:MAX_TOKENS,system:SYS,messages,stream:true})});
+async function oneCall(key,model,messages,onDelta,sys){
+ const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:MAX_TOKENS,system:sys||SYS,messages,stream:true})});
  if(!res.ok){let m='HTTP '+res.status;try{const d=await res.json();m=(d.error&&d.error.message)||m}catch(e){}
   if(res.status===401)m+=' — the Claude API key being used is '+maskKey(key)+'. '+(keyProblem(key)||'It is wrong, revoked, or from another account: create a new key at console.anthropic.com → API Keys, then paste it in Settings (it will re-sync to your other devices).');
   throw new Error(m)}
@@ -5148,13 +5169,13 @@ async function oneCall(key,model,messages,onDelta){
    else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
    else if(ev.type==='error')throw new Error((ev.error&&ev.error.message)||'stream error')}}
  return{text,stop}}
-async function callClaude(messages,onDelta){onDelta=onDelta||(()=>{});
- if(window.cowork&&window.cowork.askClaude){const r=await window.cowork.askClaude(SYS+'\n\n'+messages.map(m=>m.role.toUpperCase()+': '+m.content).join('\n\n'),[]);const t=typeof r==='string'?r:(r.text||r.content||JSON.stringify(r));onDelta(t);return{text:t,model:'cowork'}}
+async function callClaude(messages,onDelta,sys){onDelta=onDelta||(()=>{});
+ if(window.cowork&&window.cowork.askClaude){const r=await window.cowork.askClaude((sys||SYS)+'\n\n'+messages.map(m=>m.role.toUpperCase()+': '+m.content).join('\n\n'),[]);const t=typeof r==='string'?r:(r.text||r.content||JSON.stringify(r));onDelta(t);return{text:t,model:'cowork'}}
  const key=$('k').value.trim();if(!key)throw new Error('Paste your Anthropic API key in "Settings" first (get one at console.anthropic.com).');
- const model=$('m').value;let full='',r=await oneCall(key,model,messages,onDelta);full=r.text;
+ const model=$('m').value;let full='',r=await oneCall(key,model,messages,onDelta,sys);full=r.text;
  // if the answer hit the length limit, ask Claude to continue and stitch the parts together
  for(let k=0;k<MAX_CONT&&r.stop==='max_tokens';k++){onDelta('');
-  r=await oneCall(key,model,messages.concat([{role:'assistant',content:full},{role:'user',content:'Your previous answer was cut off by the length limit. Continue exactly from where it stopped (mid-sentence if needed). Do not repeat anything and do not add any preamble.'}]),onDelta);
+  r=await oneCall(key,model,messages.concat([{role:'assistant',content:full},{role:'user',content:'Your previous answer was cut off by the length limit. Continue exactly from where it stopped (mid-sentence if needed). Do not repeat anything and do not add any preamble.'}]),onDelta,sys);
   full+=r.text}
  return{text:full,model,truncated:r.stop==='max_tokens'}}
 async function ask(){const q=ta.value.trim();if(!q)return;if(!current)newNote('ch',currentChapter());const n=current;ta.value='';
@@ -5178,7 +5199,7 @@ function badges(){const c={};NOTES.forEach(n=>c[n.sec]=(c[n.sec]||0)+1);document
 // ---- auto-saving: browser storage (instant) + the HTML file itself (once linked) ----
 function status(t,ok){const s=$('save-st');s.innerHTML=t;s.className='st '+(ok?'ok':'warn')}
 function clean(){return NOTES.map(n=>{const o=Object.assign({},n);delete o._orphan;delete o.pending;delete o._btn;delete o._fab;return o})}
-function buildHtml(){const json=JSON.stringify({t:NOTES_T,notes:clean()}).replace(/</g,'\\u003c');
+function buildHtml(){const json=JSON.stringify({t:NOTES_T,notes:clean(),edits:cleanEdits()}).replace(/</g,'\\u003c');
  return CVG_PRISTINE.replace(/(<script id="cvg-notes" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b)}
 function download(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 // remember the linked file between visits (IndexedDB holds only the file handle, never the key)
@@ -5199,7 +5220,7 @@ function showState(){const b=$('save-btn');
  else{b.textContent='Link file';b.title='One-time: choose this HTML file so notes are also written into it automatically';
   status(NOTES.length?'✓ Notes auto-saved in this browser. <a href="#" id="lnk">Link this file</a> once to also write them into the HTML automatically.':'Notes auto-save. <a href="#" id="lnk">Link this file</a> once to also store them inside the HTML.',true);
   const l=$('lnk');if(l)l.onclick=e=>{e.preventDefault();linkFile()}}}
-function saveLocal(){try{localStorage.setItem(LS_NOTES,JSON.stringify({t:NOTES_T,notes:clean(),deleted:DELETED}));return true}catch(e){return false}}
+function saveLocal(){try{localStorage.setItem(LS_NOTES,JSON.stringify({t:NOTES_T,notes:clean(),edits:cleanEdits(),deleted:DELETED}));return true}catch(e){return false}}
 function changed(){NOTES_T=Date.now();dirty=true;badges();renderList();renderCards();
  let ok=saveLocal();schedulePush();
  if(fileHandle)writeFile();else if(!ok&&!ghTok())status('● Browser storage unavailable — click <b>Link file</b> to save notes',false);else{dirty=false;showState()}}
@@ -5247,7 +5268,7 @@ async function aesKey(){const h=await crypto.subtle.digest('SHA-256',new TextEnc
 async function encApiKey(){const k=$('k').value.trim();if(!k||!syncKeyOn()||!(window.crypto&&crypto.subtle))return null;const iv=crypto.getRandomValues(new Uint8Array(12));
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(),new TextEncoder().encode(k));return {iv:b64(iv),ct:b64(ct),t:+(lsGet(LS_KT)||0)}}
 async function decApiKey(o){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await aesKey(),unb64(o.ct));return new TextDecoder().decode(pt)}catch(e){return null}}
-async function payload(){const o={t:NOTES_T,notes:clean(),deleted:DELETED};const k=await encApiKey();if(k)o.key=k;return JSON.stringify(o)}
+async function payload(){const o={t:NOTES_T,notes:clean(),edits:cleanEdits(),deleted:DELETED};const k=await encApiKey();if(k)o.key=k;return JSON.stringify(o)}
 async function findGist(){let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}
  if(id){try{return await gh('/gists/'+id)}catch(e){}}
  for(let page=1;page<=5;page++){const list=await gh('/gists?per_page=100&page='+page);const g=list.find(x=>x.description===GIST_DESC);if(g){try{localStorage.setItem(GH_G,g.id)}catch(e){}return gh('/gists/'+g.id)}if(list.length<100)break}
@@ -5267,8 +5288,8 @@ async function pull(){if(!ghTok()||pulling)return;pulling=true;cloud('☁ Syncin
   if(r.key&&syncKeyOn()&&(!$('k').value.trim()||(r.key.t||0)>+(lsGet(LS_KT)||0))){const k=await decApiKey(r.key);if(k){$('k').value=k;lsSet(LS_K,k);lsSet(LS_KT,String(r.key.t||0));$('k').dispatchEvent(new Event('cvg-key'))}}
   const keyMissing=syncKeyOn()&&$('k').value.trim()&&(!r.key||(r.key.t||0)<+(lsGet(LS_KT)||0));DELETED=Object.assign({},r.deleted||{},DELETED);Object.keys(r.deleted||{}).forEach(k=>{if(r.deleted[k]>(DELETED[k]||0))DELETED[k]=r.deleted[k]});
   const merged=mergeNotes(NOTES,r.notes||[],DELETED);const localSig=JSON.stringify(clean()),remoteSig=JSON.stringify(r.notes||[]);
-  applyNotes(merged);NOTES_T=Math.max(NOTES_T,r.t||0);saveLocal();
-  if(JSON.stringify(clean())!==remoteSig||keyMissing)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
+  const remoteEdSig=JSON.stringify(r.edits||[]);syncEdits(mergeEdits(edList(),r.edits||[],DELETED));applyNotes(merged);NOTES_T=Math.max(NOTES_T,r.t||0);saveLocal();
+  if(JSON.stringify(clean())!==remoteSig||JSON.stringify(cleanEdits())!==remoteEdSig||keyMissing)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
  catch(e){cloud('☁ Sync failed — '+e.message,true)}finally{pulling=false}}
 async function pushNow(){if(!ghTok())return;try{let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}if(!id){await findGist();id=localStorage.getItem(GH_G)}
   await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:await payload()}}})});cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
@@ -5282,9 +5303,122 @@ setInterval(()=>{if(document.visibilityState==='visible'&&!send.disabled&&!(docu
  $('gh-save').onclick=async()=>{const v=inp.value.trim();if(!v){cloud('Paste a token first',true);return}try{localStorage.setItem(GH_T,v);localStorage.removeItem(GH_G)}catch(e){cloud('This browser blocks storage',true);return}await pull()};
  $('gh-off').onclick=()=>{try{localStorage.removeItem(GH_T);localStorage.removeItem(GH_G)}catch(e){}inp.value='';cloud('Disconnected (notes stay in this browser and in your gist)')}})();
 // ---- start-up: re-attach saved highlights ----
+function startup(){try{initEdits(local,embedded)}catch(e){console.error('[cvg] edits',e)}
 NOTES.forEach(n=>{if(n.kind==='hl')try{anchor(n)}catch(e){n._orphan=true}});badges();renderThread();renderCards();
 showState();
-if(ghTok())setTimeout(pull,300);
+if(ghTok())setTimeout(pull,300);}
+
+// ---------- Edit with Claude: Claude rewrites a passage of the guide in place ----------
+// Edits are stored as records {id, sec, sigs[], orig, html, instr, t, u} next to the notes:
+// saved in this browser, synced through the gist, embedded when the file is saved. The original stays in the
+// record, so every edit can be shown side-by-side or reverted.
+var EDITS=null;
+const BLOCK_SEL='p,ul,ol,table,.eq,pre,h3,h4,.tldr,.key,.nums,.you,.fig,blockquote,details.qa,.cvg-edit';
+const EDIT_SYS="You edit an HTML interview study guide on computer vision for Son (AI engineer: on-device 3D human pose/shape, AR, QNN/TFLite). You receive one or more HTML blocks of the guide plus an instruction. Return ONLY the replacement HTML fragment — no explanation, no markdown fences, no <html>/<body>. Keep the same kind of wrapper when sensible (if the input is <div class=\"key\">…</div>, return a div.key; a <p> stays paragraphs; a list stays a list). Allowed tags: p, ul, ol, li, b, strong, i, em, code, pre, sub, sup, br, table, thead, tbody, tr, th, td, div, span, h3, h4, blockquote, a. Allowed classes: tldr, key, nums, you, eq, t, code, mf. For maths you may use LaTeX ($...$ inline, $$...$$ display) or the HTML style already used. Keep facts correct; fix them if they are wrong. Unless the instruction says otherwise, write in the same language as the original block.";
+function edList(){return EDITS||[]}
+function normTxt(s){return String(s||'').replace(/\s+/g,' ').trim()}
+function hashTxt(s){s=normTxt(s);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+':'+s.length}
+function cleanClone(el){const c=el.cloneNode(true);c.querySelectorAll('mark.cvg-hl').forEach(m=>{while(m.firstChild)m.parentNode.insertBefore(m.firstChild,m);m.remove()});
+ c.querySelectorAll('.cvg-ignore,button.ask-ch,.cvg-etag').forEach(x=>x.remove());c.querySelectorAll('text.cvg-hl').forEach(t=>{t.classList.remove('cvg-hl','pending','flash');t.removeAttribute('data-id')});
+ if(c.classList){c.classList.remove('cvg-hl')}return c}
+function blockText(el){return cleanClone(el).textContent}
+function topBlocks(sec){return [...sec.querySelectorAll(BLOCK_SEL)].filter(b=>{if(b.closest('.lab,.cvg-ignore'))return false;let p=b.parentElement;while(p&&p!==sec){if(p.matches(BLOCK_SEL))return false;p=p.parentElement}return true})}
+function blockOfNode(n){const sec=chapterOf(n);if(!sec)return null;const el=n.nodeType===1?n:n.parentElement;const bl=topBlocks(sec);return bl.find(b=>b.contains(el))||null}
+// ---- sanitising Claude's HTML ----
+const OK_TAGS=new Set(['P','UL','OL','LI','B','STRONG','I','EM','CODE','PRE','SUB','SUP','BR','TABLE','THEAD','TBODY','TR','TH','TD','DIV','SPAN','H3','H4','BLOCKQUOTE','A']);
+const OK_CLASS=new Set(['tldr','key','nums','you','eq','t','code','mf','mathd']);
+function sanitize(html){html=String(html).replace(/^\s*```(?:html)?\s*/i,'').replace(/```\s*$/,'');
+ const doc=new DOMParser().parseFromString('<div id="r">'+html+'</div>','text/html');const root=doc.getElementById('r');
+ (function walk(n){[...n.childNodes].forEach(c=>{if(c.nodeType===3)return;if(c.nodeType!==1){c.remove();return}
+  if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT|SVG|MATH|IMG|VIDEO|AUDIO)$/i.test(c.tagName)){c.remove();return}
+  walk(c);
+  if(!OK_TAGS.has(c.tagName)){while(c.firstChild)c.parentNode.insertBefore(c.firstChild,c);c.remove();return}
+  [...c.attributes].forEach(a=>{const k=a.name.toLowerCase();
+   if(k==='class'){const v=a.value.split(/\s+/).filter(x=>OK_CLASS.has(x));if(v.length)c.setAttribute('class',v.join(' '));else c.removeAttribute('class')}
+   else if(k==='href'&&c.tagName==='A'&&/^https?:\/\//i.test(a.value)){c.setAttribute('target','_blank');c.setAttribute('rel','noopener')}
+   else if((k==='colspan'||k==='rowspan')&&/^\d{1,2}$/.test(a.value)){}
+   else if(k==='target'||k==='rel'){}
+   else c.removeAttribute(a.name)})})})(root);
+ return root.innerHTML}
+// render $…$ / $$…$$ inside an element (skips code/pre)
+function mathIn(el){if(!KATEX_READY)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('code,pre,.katex')?NodeFilter.FILTER_REJECT:(n.nodeValue.includes('$')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT)});
+ const list=[];let n;while((n=w.nextNode()))list.push(n);
+ list.forEach(t=>{const s=t.nodeValue;const re=/\$\$([\s\S]+?)\$\$|(^|[^\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;let out='',last=0,m,hit=false;
+  while((m=re.exec(s))){hit=true;if(m[1]!==undefined){out+=esc(s.slice(last,m.index))+'<span class="mathd">'+tex(m[1].trim(),true)+'</span>'}else{out+=esc(s.slice(last,m.index)+m[2])+tex(m[3],false)}last=re.lastIndex}
+  if(!hit)return;out+=esc(s.slice(last));const tpl=document.createElement('template');tpl.innerHTML=out;t.parentNode.replaceChild(tpl.content,t)})}
+// ---- applying / reverting ----
+function wrapperFor(e){return document.querySelector('.cvg-edit[data-eid="'+e.id+'"]')}
+function fillWrapper(w,e,showOrig){w.innerHTML=showOrig?e.orig:e.html;w.classList.toggle('orig',!!showOrig);mathIn(w);
+ const tag=document.createElement('span');tag.className='cvg-etag cvg-ignore';
+ tag.innerHTML='<b>✎ edited</b><button data-a="orig">'+(showOrig?'Show edit':'Show original')+'</button><button data-a="again">Edit again</button><button data-a="revert">Revert</button>';
+ tag.title=e.instr?('Instruction: '+e.instr):'';w.insertBefore(tag,w.firstChild);
+ tag.onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(!a)return;ev.preventDefault();ev.stopPropagation();
+  if(a==='orig')fillWrapper(w,e,!w.classList.contains('orig'));else if(a==='again')openEditor([w],e);else if(a==='revert')revertEdit(e,true)}}
+function applyEdit(e){if(wrapperFor(e))return true;const sec=$(e.sec);if(!sec)return false;const bl=topBlocks(sec).filter(b=>!b.classList.contains('cvg-edit'));
+ const sigs=bl.map(b=>hashTxt(blockText(b)));let at=-1;
+ for(let i=0;i+e.sigs.length<=bl.length;i++){if(e.sigs.every((s,k)=>sigs[i+k]===s)){at=i;break}}
+ if(at<0){e._orphan=true;return false}e._orphan=false;
+ const grp=bl.slice(at,at+e.sigs.length);const w=document.createElement('div');w.className='cvg-edit';w.dataset.eid=e.id;
+ grp[0].parentNode.insertBefore(w,grp[0]);grp.forEach(b=>{b.querySelectorAll('mark.cvg-hl').forEach(m=>{});b.remove()});fillWrapper(w,e,false);return true}
+function revertEdit(e,user){if(user&&!confirm('Revert this edit and restore the original text?'))return;const w=wrapperFor(e);
+ if(w){const tpl=document.createElement('template');tpl.innerHTML=e.orig;w.parentNode.replaceChild(tpl.content,w)}
+ if(user){EDITS=edList().filter(x=>x.id!==e.id);DELETED[e.id]=Date.now();reanchorMissing();changed();renderEditList()}}
+function reanchorMissing(){NOTES.forEach(n=>{if(n.kind==='hl'&&!document.querySelector('.cvg-hl[data-id="'+n.id+'"]'))try{anchor(n)}catch(err){n._orphan=true}});renderCards()}
+function initEdits(local,embedded){const L=local&&local.edits,E=embedded&&embedded.edits;EDITS=(local&&(!embedded||local.t>=embedded.t)?L:E)||L||E||[];
+ EDITS.forEach(e=>{try{applyEdit(e)}catch(err){e._orphan=true}})}
+function syncEdits(arr){const sig=a=>JSON.stringify(a.map(e=>[e.id,e.u||e.t]).sort());if(sig(arr)===sig(edList()))return false;
+ const now=new Map(edList().map(e=>[e.id,e]));const nxt=new Map(arr.map(e=>[e.id,e]));
+ now.forEach((e,id)=>{const n=nxt.get(id);if(!n||(n.u||n.t)!==(e.u||e.t))revertEdit(e,false)});
+ EDITS=arr;EDITS.forEach(e=>{try{applyEdit(e)}catch(err){e._orphan=true}});reanchorMissing();renderEditList();return true}
+function mergeEdits(a,b,del){const m={};const ts=e=>e.u||e.t||0;[...a,...b].forEach(e=>{if(!e||!e.id)return;const o=m[e.id];if(!o||ts(e)>ts(o))m[e.id]=e});return Object.values(m).filter(e=>!(del[e.id]&&del[e.id]>=ts(e)))}
+function cleanEdits(){return edList().map(e=>{const o=Object.assign({},e);delete o._orphan;return o})}
+function rerenderEditMath(){edList().forEach(e=>{const w=wrapperFor(e);if(w&&!w.classList.contains('orig')&&/\$/.test(e.html))fillWrapper(w,e,false)});reanchorMissing()}
+// ---- the inline editor ----
+let editor=null;
+function closeEditor(){if(editor){editor.remove();editor=null}}
+function openEditor(blocks,existing){closeEditor();pop.style.display='none';editBtn.style.display='none';
+ if(blocks.some(b=>b.classList.contains('fig'))){alert('Diagrams cannot be edited — select text in a paragraph, list, table or box instead.');return}
+ const sec=chapterOf(blocks[0]);const ed=document.createElement('div');ed.className='cvg-editor cvg-ignore';editor=ed;
+ ed.innerHTML='<div class="eh"><b>✎ Edit with Claude</b><span>'+(existing?'re-editing an edited passage':blocks.length+' block'+(blocks.length>1?'s':'')+' selected')+'</span><button class="ex">×</button></div>'+
+  '<div class="chips"><button data-i="Make this shorter and crisper, keep the key facts.">Shorter</button><button data-i="Expand this with a clearer explanation and a small concrete example.">Expand + example</button><button data-i="Explain this more simply, as if to a smart beginner.">Simpler</button><button data-i="Check this for factual errors or outdated claims and fix them.">Fix errors</button><button data-i="Add a short Vietnamese explanation after the English text.">+ Vietnamese</button><button data-i="Turn this into a compact comparison table.">As a table</button></div>'+
+  '<textarea placeholder="Tell Claude how to change this passage… (Enter to send)"></textarea><div class="eb"><button class="go">Rewrite</button><span class="est"></span></div><div class="prev"></div>';
+ const last=blocks[blocks.length-1];last.parentNode.insertBefore(ed,last.nextSibling);
+ const ta2=ed.querySelector('textarea'),st=ed.querySelector('.est'),pv=ed.querySelector('.prev'),go=ed.querySelector('.go');
+ ed.querySelector('.ex').onclick=closeEditor;ed.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{ta2.value=b.dataset.i;run()});
+ ta2.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}if(e.key==='Escape')closeEditor()});
+ const origHtml=existing?existing.orig:blocks.map(b=>cleanClone(b).outerHTML).join('\n');
+ const currentHtml=existing?existing.html:origHtml;
+ let result=null;
+ async function run(){const instr=ta2.value.trim();if(!instr)return;go.disabled=true;st.textContent='Claude is rewriting…';pv.innerHTML='';let n=0;
+  try{const r=await callClaude([{role:'user',content:'Chapter: "'+chTitle(sec)+'"\n\nChapter text (context only):\n"""'+chText(sec,9000)+'"""\n\nHTML BLOCK(S) TO EDIT:\n'+currentHtml+'\n\nINSTRUCTION: '+instr}],d=>{n+=d.length;st.textContent='Claude is rewriting… '+n+' characters'},EDIT_SYS);
+   result={html:sanitize(r.text),instr};if(!normTxt(result.html.replace(/<[^>]+>/g,''))){throw new Error('Claude returned an empty passage')}
+   pv.innerHTML='<div class="pvh">Preview</div><div class="pvb"></div><div class="eb"><button class="ok">Accept</button><button class="retry">Try again</button><button class="no">Discard</button></div>';
+   const pb=pv.querySelector('.pvb');pb.innerHTML=result.html;mathIn(pb);st.textContent='';
+   pv.querySelector('.ok').onclick=accept;pv.querySelector('.retry').onclick=()=>run();pv.querySelector('.no').onclick=()=>{pv.innerHTML='';result=null}}
+  catch(err){st.textContent='Error: '+err.message}go.disabled=false}
+ function accept(){if(!result)return;const now=Date.now();
+  if(existing){existing.html=result.html;existing.instr=result.instr;existing.u=now;const w=wrapperFor(existing);if(w)fillWrapper(w,existing,false)}
+  else{const e={id:'e'+now.toString(36)+Math.random().toString(36).slice(2,5),sec:sec.id,sigs:blocks.map(b=>hashTxt(blockText(b))),orig:origHtml,html:result.html,instr:result.instr,t:now,u:now};
+   EDITS=edList().concat([e]);applyEdit(e)}
+  closeEditor();reanchorMissing();changed();renderEditList()}
+ setTimeout(()=>{try{ta2.focus({preventScroll:true})}catch(e){}},50)}
+// ---- second button next to "Ask Claude about this" ----
+const editBtn=document.createElement('button');editBtn.id='sel-edit';editBtn.textContent='✎ Edit with Claude';document.body.appendChild(editBtn);
+new MutationObserver(()=>{if(pop.style.display==='block'){editBtn.style.display='block';editBtn.style.top=pop.style.top;editBtn.style.left=(parseFloat(pop.style.left)+pop.offsetWidth+6)+'px'}else editBtn.style.display='none'}).observe(pop,{attributes:true,attributeFilter:['style']});
+editBtn.addEventListener('mousedown',e=>e.preventDefault());
+editBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const s=window.getSelection();let r=selRange;if(s&&s.rangeCount&&s.toString().trim())r=s.getRangeAt(0).cloneRange();if(!r)return;
+ const a=blockOfNode(r.startContainer),b=blockOfNode(r.endContainer);if(!a){alert('Select text inside a chapter to edit it.');return}
+ const sec=chapterOf(a);let blocks=[a];if(b&&b!==a&&chapterOf(b)===sec){const bl=topBlocks(sec);const i=bl.indexOf(a),j=bl.indexOf(b);if(i>=0&&j>i)blocks=bl.slice(i,j+1)}
+ const ex=blocks.length===1&&blocks[0].classList.contains('cvg-edit')?edList().find(x=>x.id===blocks[0].dataset.eid):null;
+ if(!ex&&blocks.some(x=>x.classList.contains('cvg-edit'))){alert('Part of this selection was already edited — use "Edit again" on that passage, or select only unedited text.');return}
+ try{s.removeAllRanges()}catch(err){}openEditor(ex?[blocks[0]]:blocks,ex)});
+// ---- list of edits inside "My notes" ----
+function renderEditList(){const box=$('nlist');if(!box)return;let el=$('elist');if(!el){el=document.createElement('div');el.id='elist';box.parentNode.appendChild(el)}
+ const L=edList();if(!L.length){el.innerHTML='';return}
+ el.innerHTML='<div class="ng"><div class="ngh">Edits to the guide ('+L.length+')</div>'+L.map(e=>'<div class="ni" data-eid="'+e.id+'"><div class="nq ch">✎ '+esc((e.instr||'').slice(0,120))+'</div><div class="nm">'+esc(($(e.sec)?chTitle($(e.sec)):e.sec))+' · '+fmt(e.u||e.t)+(e._orphan?' · <span class="orph">original text not found</span>':'')+'</div></div>').join('')+'</div>';
+ el.querySelectorAll('.ni').forEach(x=>x.onclick=()=>{const w=document.querySelector('.cvg-edit[data-eid="'+x.dataset.eid+'"]');if(w){w.scrollIntoView({block:'center'});w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}})}
+renderEditList();$('tab-notes').addEventListener('click',renderEditList);
+startup();
 
 // ---------- compact sidebar: fold parts, accordion mode, hide sidebar ----------
 (function(){
