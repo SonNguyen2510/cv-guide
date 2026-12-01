@@ -259,6 +259,9 @@ button.edit-ch:hover{background:#f4eefa}
 .cvg-editor .prop label{cursor:pointer}
 .cvg-editor .prop button{font-size:11.5px;border:1px solid #cdb8e3;background:#fff;color:#4a2a7a;border-radius:5px;padding:1px 8px;cursor:pointer}
 .cvg-editor .pvb svg{max-width:100%;height:auto}
+#ask .ah button.bal{font-size:11.5px;font-weight:600;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:2px 9px;color:#e8f3e8;cursor:pointer}
+#ask .ah button.bal.low{background:#B3261E;border-color:#B3261E;color:#fff}
+#ask #bal-set{font-size:11.5px;border:1px solid #2E5A87;background:#2E5A87;color:#fff;border-radius:5px;padding:3px 9px;cursor:pointer}
 #ask .ctx .cbtn button{float:none;color:#333}
 @media (max-width:900px){#side{display:none}}
 @media print{#side,#ask,#ask-fab,#sel-ask,.lab,button.ask-ch{display:none!important}main{margin:0;padding:0}details.qa .a{display:block}}
@@ -4875,7 +4878,7 @@ loss = (F.cross_entropy(logits, labels) +&emsp;&emsp;# image → text (rows)
 </div></main>
 <button id="ask-fab">Ask Claude</button><button id="sel-ask">Ask Claude about this</button>
 <aside id="ask" class="cvg-ignore">
- <div class="ah"><b>Ask Claude</b><span class="ahr"><button id="save-btn">Link file</button><button id="ask-x" title="Collapse (Esc)">▴ Collapse</button></span></div>
+ <div class="ah"><b>Ask Claude</b><span class="ahr"><button id="bal-chip" class="bal" title="API spend"></button><button id="save-btn">Link file</button><button id="ask-x" title="Collapse (Esc)">▴ Collapse</button></span></div>
  <div class="tabs"><button id="tab-chat" class="on">Conversation</button><button id="tab-notes">My notes (<span id="ncount">0</span>)</button><button id="newq" title="Start a new question about the chapter you are reading">+ New question</button></div>
  <div id="save-st" class="st"></div>
  <details class="set"><summary>Settings (API key, model, backup)</summary>
@@ -4888,6 +4891,9 @@ loss = (F.cross_entropy(logits, labels) +&emsp;&emsp;# image → text (rows)
   <input id="gh" type="password" placeholder="GitHub token (ghp_… / github_pat_…)" autocomplete="off">
   <label class="note" style="display:flex;gap:6px;align-items:center;margin:2px 0 4px"><input type="checkbox" id="gh-key" style="width:auto;margin:0"> Also sync my Claude API key (encrypted with this GitHub token), so other devices only need the GitHub token</label>
   <div class="krow"><span id="gh-st" class="kst"></span><span><button id="gh-save">Connect &amp; sync</button> <button id="gh-off">Disconnect</button></span></div>
+  <div class="note" style="margin-top:8px"><b>API credit:</b> Anthropic does not let a normal API key read the account balance, so this page estimates it. Copy the "Remaining balance" from <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Console → Billing</a> here; every answer's cost (from the token counts the API returns × the official prices) is then subtracted. Re-enter it now and then (or after topping up) to correct drift.</div>
+  <div class="krow"><input id="bal-in" type="text" inputmode="decimal" placeholder="e.g. 18.40" style="width:110px;margin:0"><button id="bal-set">Set balance</button></div>
+  <div class="note" id="bal-info"></div>
   <div class="bk"><button id="exp">Export notes (JSON)</button><button id="imp-btn">Import notes</button></div>
  </details>
  <div id="view-chat">
@@ -5131,7 +5137,7 @@ function renderThread0(){msgs.innerHTML='';
  const head=current.kind!=='ch'?'<b>'+(current.kind==='hl'?'Your highlight':'Selected text')+'</b> · '+esc(current.title)+'<div class="quote">“'+esc(current.quote.length>260?current.quote.slice(0,260)+'…':current.quote)+'”</div>':'<b>Chapter question</b> · '+esc(current.title);
  ctxText.innerHTML=head+'<div class="cbtn">'+(current.kind==='hl'&&saved&&!current._orphan?'<button id="c-jump">Jump to text</button>':'')+(current._orphan?'<span class="orph">highlighted text not found (guide changed)</span>':'')+(saved?'<button id="c-del">Delete note</button>':'<span class="pend">not saved until you ask a question</span>')+'</div>';
  if($('c-jump'))$('c-jump').onclick=()=>jump(current.id);if($('c-del'))$('c-del').onclick=()=>delNote(current.id);
- current.msgs.forEach(m=>bubble(m.role==='user'?'u':'c',m.role==='user'?esc(m.q).replace(/\n/g,'<br>'):md(m.content),fmt(m.t)+(m.model?' · '+m.model:'')));
+ current.msgs.forEach(m=>bubble(m.role==='user'?'u':'c',m.role==='user'?esc(m.q).replace(/\n/g,'<br>'):md(m.content),fmt(m.t)+(m.model?' · '+m.model:'')+(m.cost?' · ≈$'+m.cost.toFixed(m.cost<0.01?4:3):'')));
  if(!current.msgs.length)bubble('hint','Type your question about this '+(current.kind!=='ch'?'passage':'chapter')+' below.')}
 function discardPending(){if(current&&current.pending){if(current.kind==='hl')unwrap(current.id);current=null;renderThread()}}
 function newNote(kind,sec,extra){discardPending();current=Object.assign({id:uid(),kind,sec:sec?sec.id:'',title:chTitle(sec),created:Date.now(),msgs:[],pending:true},extra||{});renderThread();openPanel()}
@@ -5172,28 +5178,29 @@ async function oneCall(key,model,messages,onDelta,sys){
  if(!res.ok){let m='HTTP '+res.status;try{const d=await res.json();m=(d.error&&d.error.message)||m}catch(e){}
   if(res.status===401)m+=' — the Claude API key being used is '+maskKey(key)+'. '+(keyProblem(key)||'It is wrong, revoked, or from another account: create a new key at console.anthropic.com → API Keys, then paste it in Settings (it will re-sync to your other devices).');
   throw new Error(m)}
- if(!(res.body&&res.body.getReader)){const d=await res.json();const t=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');onDelta(t);return{text:t,stop:d.stop_reason}}
- const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop=null;
+ if(!(res.body&&res.body.getReader)){const d=await res.json();const t=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');onDelta(t);return{text:t,stop:d.stop_reason,usage:d.usage||{}}}
+ const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop=null,usage={};
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
   while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
    if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;onDelta(ev.delta.text)}
-   else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
+   else if(ev.type==='message_start'&&ev.message&&ev.message.usage)usage=Object.assign({},ev.message.usage);
+   else if(ev.type==='message_delta'){if(ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;if(ev.usage)Object.assign(usage,ev.usage)}
    else if(ev.type==='error')throw new Error((ev.error&&ev.error.message)||'stream error')}}
- return{text,stop}}
+ return{text,stop,usage}}
 async function callClaude(messages,onDelta,sys){onDelta=onDelta||(()=>{});
  if(window.cowork&&window.cowork.askClaude){const r=await window.cowork.askClaude((sys||SYS)+'\n\n'+messages.map(m=>m.role.toUpperCase()+': '+m.content).join('\n\n'),[]);const t=typeof r==='string'?r:(r.text||r.content||JSON.stringify(r));onDelta(t);return{text:t,model:'cowork'}}
  const key=$('k').value.trim();if(!key)throw new Error('Paste your Anthropic API key in "Settings" first (get one at console.anthropic.com).');
- const model=$('m').value;let full='',r=await oneCall(key,model,messages,onDelta,sys);full=r.text;
+ const model=$('m').value;let full='',r=await oneCall(key,model,messages,onDelta,sys);full=r.text;let cost=recordSpend(model,r.usage);
  // if the answer hit the length limit, ask Claude to continue and stitch the parts together
  for(let k=0;k<MAX_CONT&&r.stop==='max_tokens';k++){onDelta('');
   r=await oneCall(key,model,messages.concat([{role:'assistant',content:full},{role:'user',content:'Your previous answer was cut off by the length limit. Continue exactly from where it stopped (mid-sentence if needed). Do not repeat anything and do not add any preamble.'}]),onDelta,sys);
-  full+=r.text}
- return{text:full,model,truncated:r.stop==='max_tokens'}}
+  full+=r.text;cost+=recordSpend(model,r.usage)}
+ return{text:full,model,truncated:r.stop==='max_tokens',cost}}
 async function ask(){const q=ta.value.trim();if(!q)return;if(!current)newNote('ch',currentChapter());const n=current;ta.value='';
  let content=q;if(!n.msgs.length){const sec=$(n.sec);content=n.kind!=='ch'?'Passage I highlighted in chapter "'+n.title+'":\n"""'+n.quote+'"""\n\nSurrounding chapter text (for reference):\n"""'+chText(sec,8000)+'"""\n\nMy question: '+q:'The chapter I am reading, "'+n.title+'":\n"""'+chText(sec,14000)+'"""\n\nMy question: '+q}
  const um={role:'user',q,content,t:Date.now()};n.msgs.push(um);renderThread();const wait=bubble('c','<i>Thinking…</i>');send.disabled=true;let live='',tick=0;
  try{const r=await callClaude(n.msgs.slice(-16).map(m=>({role:m.role,content:m.content})),d=>{live+=d;if(current===n&&Date.now()-tick>80){tick=Date.now();wait.innerHTML=md(live)+'<i class="typing">…</i>';const atEnd=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<60;if(atEnd)msgs.scrollTop=msgs.scrollHeight}});
-  n.u=Date.now();n.msgs.push({role:'assistant',content:r.text+(r.truncated?'\n\n*(Answer stopped at the length limit — ask "continue" for the rest.)*':''),model:r.model,t:Date.now()});
+  n.u=Date.now();n.msgs.push({role:'assistant',content:r.text+(r.truncated?'\n\n*(Answer stopped at the length limit — ask "continue" for the rest.)*':''),model:r.model,cost:r.cost,t:Date.now()});
   if(n.pending){delete n.pending;NOTES.push(n);document.querySelectorAll('.cvg-hl[data-id="'+n.id+'"]').forEach(m=>m.classList.remove('pending'))}
   if(n._fab){delete n._fab}if(current===n)renderThread();changed()}
  catch(e){n.msgs.pop();if(current===n){renderThread();bubble('err','Error: '+esc(e.message))}}
@@ -5231,7 +5238,7 @@ function showState(){const b=$('save-btn');
  else{b.textContent='Link file';b.title='One-time: choose this HTML file so notes are also written into it automatically';
   status(NOTES.length?'✓ Notes auto-saved in this browser. <a href="#" id="lnk">Link this file</a> once to also write them into the HTML automatically.':'Notes auto-save. <a href="#" id="lnk">Link this file</a> once to also store them inside the HTML.',true);
   const l=$('lnk');if(l)l.onclick=e=>{e.preventDefault();linkFile()}}}
-function saveLocal(){try{localStorage.setItem(LS_NOTES,JSON.stringify({t:NOTES_T,notes:clean(),edits:cleanEdits(),deleted:DELETED}));return true}catch(e){return false}}
+function saveLocal(){try{localStorage.setItem(LS_NOTES,JSON.stringify({t:NOTES_T,notes:clean(),edits:cleanEdits(),deleted:DELETED,spend:SPEND,bal:BAL}));return true}catch(e){return false}}
 function changed(){NOTES_T=Date.now();dirty=true;badges();renderList();renderCards();
  let ok=saveLocal();schedulePush();
  if(fileHandle)writeFile();else if(!ok&&!ghTok())status('● Browser storage unavailable — click <b>Link file</b> to save notes',false);else{dirty=false;showState()}}
@@ -5279,7 +5286,7 @@ async function aesKey(){const h=await crypto.subtle.digest('SHA-256',new TextEnc
 async function encApiKey(){const k=$('k').value.trim();if(!k||!syncKeyOn()||!(window.crypto&&crypto.subtle))return null;const iv=crypto.getRandomValues(new Uint8Array(12));
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(),new TextEncoder().encode(k));return {iv:b64(iv),ct:b64(ct),t:+(lsGet(LS_KT)||0)}}
 async function decApiKey(o){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await aesKey(),unb64(o.ct));return new TextDecoder().decode(pt)}catch(e){return null}}
-async function payload(){const o={t:NOTES_T,notes:clean(),edits:cleanEdits(),deleted:DELETED};const k=await encApiKey();if(k)o.key=k;return JSON.stringify(o)}
+async function payload(){const o={t:NOTES_T,notes:clean(),edits:cleanEdits(),deleted:DELETED,spend:SPEND,bal:BAL};const k=await encApiKey();if(k)o.key=k;return JSON.stringify(o)}
 async function findGist(){let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}
  if(id){try{return await gh('/gists/'+id)}catch(e){}}
  for(let page=1;page<=5;page++){const list=await gh('/gists?per_page=100&page='+page);const g=list.find(x=>x.description===GIST_DESC);if(g){try{localStorage.setItem(GH_G,g.id)}catch(e){}return gh('/gists/'+g.id)}if(list.length<100)break}
@@ -5295,12 +5302,12 @@ function applyNotes(arr){const sig=a=>JSON.stringify(a.map(n=>[n.id,n.u||n.creat
  if(curId){const c=NOTES.find(x=>x.id===curId);if(c)current=c;else{current=null;panel.classList.remove('open');document.body.appendChild(panel)}}
  badges();renderList();renderCards();if(panel.classList.contains('open'))renderThread()}
 async function pull(){if(!ghTok()||pulling)return;pulling=true;cloud('☁ Syncing…');
- try{const g=await findGist();const r=await readGist(g);
+ try{const g=await findGist();const r=await readGist(g);const spendChanged=mergeSpend(r.spend,r.bal);
   if(r.key&&syncKeyOn()&&(!$('k').value.trim()||(r.key.t||0)>+(lsGet(LS_KT)||0))){const k=await decApiKey(r.key);if(k){$('k').value=k;lsSet(LS_K,k);lsSet(LS_KT,String(r.key.t||0));$('k').dispatchEvent(new Event('cvg-key'))}}
   const keyMissing=syncKeyOn()&&$('k').value.trim()&&(!r.key||(r.key.t||0)<+(lsGet(LS_KT)||0));DELETED=Object.assign({},r.deleted||{},DELETED);Object.keys(r.deleted||{}).forEach(k=>{if(r.deleted[k]>(DELETED[k]||0))DELETED[k]=r.deleted[k]});
   const merged=mergeNotes(NOTES,r.notes||[],DELETED);const localSig=JSON.stringify(clean()),remoteSig=JSON.stringify(r.notes||[]);
   const remoteEdSig=JSON.stringify(r.edits||[]);syncEdits(mergeEdits(edList(),r.edits||[],DELETED));applyNotes(merged);NOTES_T=Math.max(NOTES_T,r.t||0);saveLocal();
-  if(JSON.stringify(clean())!==remoteSig||JSON.stringify(cleanEdits())!==remoteEdSig||keyMissing)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
+  if(JSON.stringify(clean())!==remoteSig||JSON.stringify(cleanEdits())!==remoteEdSig||keyMissing||spendChanged)await pushNow();else cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
  catch(e){cloud('☁ Sync failed — '+e.message,true)}finally{pulling=false}}
 async function pushNow(){if(!ghTok())return;try{let id=null;try{id=localStorage.getItem(GH_G)}catch(e){}if(!id){await findGist();id=localStorage.getItem(GH_G)}
   await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:await payload()}}})});cloud('☁ Synced with GitHub · '+new Date().toLocaleTimeString()+' · '+NOTES.length+' notes')}
@@ -5313,6 +5320,33 @@ setInterval(()=>{if(document.visibilityState==='visible'&&!send.disabled&&!(docu
  if(ghTok())cloud('☁ Connected — syncing on open');else{st.textContent='Not connected'}
  $('gh-save').onclick=async()=>{const v=inp.value.trim();if(!v){cloud('Paste a token first',true);return}try{localStorage.setItem(GH_T,v);localStorage.removeItem(GH_G)}catch(e){cloud('This browser blocks storage',true);return}await pull()};
  $('gh-off').onclick=()=>{try{localStorage.removeItem(GH_T);localStorage.removeItem(GH_G)}catch(e){}inp.value='';cloud('Disconnected (notes stay in this browser and in your gist)')}})();
+
+// ---- API spend tracking (Anthropic has no balance endpoint for normal API keys, so we estimate) ----
+// Prices in USD per million tokens [input, output, cache read, cache write 5m] from platform.claude.com/docs/en/about-claude/pricing (Dec 2026)
+const PRICES={'claude-opus-5-5':[4,20,0.2,5],'claude-sonnet-5-5':[2,10,0.1,2.5],'claude-haiku-5-5':[0.1,0.5,0.01,0.125],'claude-fable-5-2':[8,40,0.2,10]};
+let SPEND=[],BAL=null;
+(function(){const l=lsGetJ(LS_NOTES)||{};SPEND=l.spend||[];BAL=l.bal||null;const e=embedded||{};if(!SPEND.length&&e.spend)SPEND=e.spend;if(!BAL&&e.bal)BAL=e.bal})();
+function priceOf(model,u){let p=PRICES[model];if(!p){const k=Object.keys(PRICES).find(k=>model&&model.startsWith(k.replace(/-\d+-\d+$/,'')));p=k?PRICES[k]:[2,10,0.1,2.5]}
+ const inT=(u.input_tokens||0),cr=(u.cache_read_input_tokens||0),cw=(u.cache_creation_input_tokens||0),out=(u.output_tokens||0);
+ if(model==='claude-haiku-5-5'&&inT+cr+cw>100000)p=[0.5,2.5,0.05,0.625];
+ return (inT*p[0]+out*p[1]+cr*p[2]+cw*p[3])/1e6}
+function recordSpend(model,u){if(!u||(!u.input_tokens&&!u.output_tokens))return 0;const c=priceOf(model,u);
+ SPEND.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:Date.now(),m:model,i:(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0),o:u.output_tokens||0,c:+c.toFixed(6)});
+ const cut=Date.now()-400*864e5;SPEND=SPEND.filter(x=>x.t>cut);saveLocal();schedulePush();paintSpend();return c}
+function mergeSpend(rs,rb){let ch=false;const have=new Set(SPEND.map(x=>x.id));(rs||[]).forEach(x=>{if(!have.has(x.id)){SPEND.push(x);ch=true}});
+ const remoteIds=new Set((rs||[]).map(x=>x.id));const localOnly=SPEND.some(x=>!remoteIds.has(x.id));
+ if(rb&&(!BAL||rb.t>BAL.t)){BAL=rb;ch=true}const balDiff=JSON.stringify(rb||null)!==JSON.stringify(BAL);
+ if(ch){SPEND.sort((a,b)=>a.t-b.t);paintSpend()}return localOnly||balDiff}
+function sumSince(t){return SPEND.filter(x=>x.t>=t).reduce((a,x)=>a+x.c,0)}
+function money(v){return '$'+v.toFixed(2)}
+function paintSpend(){const chip=$('bal-chip'),info=$('bal-info');const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),mon=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+ const today=sumSince(day),month=sumSince(mon);
+ if(BAL){const left=BAL.amount-sumSince(BAL.t);chip.textContent='≈ '+money(left)+' left';chip.className='bal '+(left<1?'low':'');chip.title='Estimated: '+money(BAL.amount)+' entered '+fmt(BAL.t)+' minus '+money(sumSince(BAL.t))+' spent since (all synced devices). Today '+money(today)+', this month '+money(month)+'.'}
+ else{chip.textContent=money(month)+' this month';chip.className='bal';chip.title='Spent through this guide: today '+money(today)+', this month '+money(month)+'. Enter your credit balance in Settings to see an estimate of what is left.'}
+ if(info)info.innerHTML='Spent through this guide: <b>'+money(today)+'</b> today · <b>'+money(month)+'</b> this month'+(BAL?' · <b>≈ '+money(BAL.amount-sumSince(BAL.t))+'</b> left of '+money(BAL.amount)+' entered '+new Date(BAL.t).toLocaleDateString():'')}
+(function(){const inp=$('bal-in');if(!inp)return;if(BAL)inp.placeholder='last entered: '+money(BAL.amount);
+ $('bal-set').onclick=()=>{const v=parseFloat(String(inp.value).replace(/[^0-9.]/g,''));if(!(v>=0)){inp.focus();return}BAL={amount:v,t:Date.now()};inp.value='';inp.placeholder='last entered: '+money(v);saveLocal();schedulePush();paintSpend()};
+ $('bal-chip').onclick=()=>{showTab('chat');const s=panel.querySelector('details.set');s.open=true;inp.focus()};paintSpend()})();
 // ---- start-up: re-attach saved highlights ----
 function startup(){try{initEdits(local,embedded)}catch(e){console.error('[cvg] edits',e)}
 NOTES.forEach(n=>{if(n.kind==='hl')try{anchor(n)}catch(e){n._orphan=true}});badges();renderThread();renderCards();
